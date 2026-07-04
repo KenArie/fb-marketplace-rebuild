@@ -1,0 +1,62 @@
+<!-- Photo Upload Fragment -->
+<div class="upload-zone" id="fragUploadZone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+    <input type="file" id="fragFileInput" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" class="mx-auto mb-4">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+    </svg>
+    <p class="text-sm text-muted mb-4">Seret & lepas atau klik untuk pilih</p>
+    <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('fragFileInput').click()">Pilih Foto</button>
+</div>
+
+<input type="file" id="fragFileInput" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)">
+
+<div id="fragUploadProgress" style="display:none; margin-top: 16px;">
+    <div class="progress-bar" style="height:6px;background:var(--border-color);border-radius:3px;overflow:hidden;">
+        <div class="progress-fill" style="height:100%;background:var(--primary);width:0%"></div>
+    </div>
+    <p class="text-sm text-center mt-2" id="fragUploadStatus">Menyiapkan...</p>
+</div>
+
+<script>
+    const fragUploadZone = document.getElementById('fragUploadZone');
+    const fragFileInput = document.getElementById('fragFileInput');
+    const fragProgress = document.getElementById('fragProgress');
+
+    function onDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
+    function onDragLeave(e) { e.currentTarget.classList.remove('dragover'); }
+    function onDrop(e) {
+        e.preventDefault(); e.currentTarget.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+    }
+
+    function handleFiles(files) {
+        const validFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+        if (validFiles.length === 0) return alert('Hanya file gambar yang diperbolehkan');
+
+        const formData = new FormData();
+        for (const file of validFiles) formData.append('files', file);
+
+        // Show progress
+        const progressDiv = document.createElement('div');
+        progressDiv.innerHTML = `<div class="progress-bar" style="height:4px;background:var(--border-color);border-radius:3px;overflow:hidden;"><div class="progress-fill" style="height:100%;background:var(--primary);width:0%"></div></div>`;
+        document.body.appendChild(progressDiv); // Temporary - HTMX will handle
+
+        // Submit via HTMX
+        for (const file of files) {
+            const fd = new FormData();
+            fd.append('file', file);
+            htmx.ajax('POST', '/api/photos/upload', {
+                source: document.getElementById('fragFileInput'),
+                data: { file: file },
+                target: '#photosGrid',
+                swap: 'beforeend',
+            });
+        }
+        fragFileInput.value = '';
+    }
+
+    // Allow file input click
+    document.getElementById('fragFileInput')?.addEventListener('change', (e) => handleFiles(e.target.files));
+</script>

@@ -1,0 +1,147 @@
+{# Cookie Status Modal #}
+<div id="modal-backdrop" class="modal-backdrop fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4"
+     hx-on:click="if(event.target===this) htmx.find('#modal-container').innerHTML = ''">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+      <h3 class="text-lg font-semibold">Status Cookie: {{ account.name }}</h3>
+      <button type="button" 
+              onclick="document.getElementById('modal-container').innerHTML = ''"
+              class="p-1 rounded hover:bg-slate-100 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
+      <!-- Overall Status -->
+      <div class="bg-{{ 'green' if status.valid else ('yellow' if status.status == 'expiring_soon' else 'red') }}-50 border border-{{ 'green' if status.valid else ('yellow' if status.status == 'expiring_soon' else 'red') }}-200 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="font-semibold text-lg">Status Cookie</h4>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+            {% if status.valid %}bg-green-100 text-green-800
+            {% elif status.status == 'expiring_soon' %}bg-yellow-100 text-yellow-800
+            {% else %}bg-red-100 text-red-800{% endif %}">
+            {{ status.status|upper }}
+          </span>
+        </div>
+        <p class="text-sm text-slate-600">
+          {% if status.valid %}
+            Semua cookie essential valid. Total {{ status.count }} cookie.
+          {% elif status.status == 'expiring_soon' %}
+            Cookie valid tapi beberapa akan expired segera.
+          {% else %}
+            Cookie tidak valid - {{ status.missing_essential }} cookie essential hilang.
+          {% endif %}
+        </p>
+        <div class="mt-2 flex items-center gap-4 text-xs text-slate-500">
+          <span>{{ status.count }} total cookie</span>
+          {% if status.expires_at %}
+            <span>Expired: {{ status.expires_at[:10] }}</span>
+          {% endif %}
+          {% if status.last_updated %}
+            <span>Update: {{ status.last_updated[:16] }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Essential Cookies Detail -->
+      <div>
+        <h4 class="font-medium text-slate-700 mb-2">Detail Cookie Essential</h4>
+        <div class="space-y-2 max-h-60 overflow-y-auto">
+          {% for name, info in status.essential.items() %}
+          <div class="bg-slate-50 rounded-lg p-3 flex items-center justify-between border border-slate-200
+            {% if not info.present %}bg-red-50 border-red-200{% elif info.expired %}bg-yellow-50 border-yellow-200{% else %}bg-green-50 border-green-200{% endif %}">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold
+                {% if info.present %}{% if info.expired %}bg-yellow-100 text-yellow-700{% else %}bg-green-100 text-green-700{% endif %}{% else %}bg-red-100 text-red-700{% endif %}">
+                {% if info.present %}{% if info.expired %}⏳{% else %}✓{% endif %}{% else %}✗{% endif %}
+              </span>
+              <div class="flex-1 min-w-0">
+                <p class="font-medium text-slate-800 truncate">{{ name }} <span class="text-xs text-slate-500">({{ info.description }})</span></p>
+                <p class="text-xs text-slate-500">
+                  {% if info.present %}
+                    {% if info.expired %}Expired {{ info.expires_at[:10] if info.expires_at else '' }}{% else %}Valid{% endif %}
+                    Domain: {{ info.domain or 'facebook.com' }}
+                  {% else %}Hilang{% endif %}
+                </p>
+              </div>
+            </div>
+            {% if info.present %}
+            <span class="text-xs {% if info.expired %}text-yellow-600{% else %}text-green-600{% endif %} font-medium">
+              {% if info.expired %}Expired{% else %}OK{% endif %}
+            </span>
+            {% else %}
+            <span class="text-xs text-red-600 font-medium">Missing</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="space-y-3 pt-4 border-t border-slate-200">
+        <button 
+          hx-post="/api/accounts/{{ account.id }}/cookies/save"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful) { showToast('Cookies saved', 'success'); document.getElementById('modal-container').innerHTML = '' }"
+          class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-1m-4 0l4 4m0 0l-4 4m4-4H7"></path></svg>
+          Simpan Cookie dari Browser
+        </button>
+
+        <button 
+          hx-post="/api/accounts/{{ account.id }}/cookies/load"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful) { showToast('Cookies loaded', 'success'); document.getElementById('modal-container').innerHTML = '' }"
+          class="w-full bg-slate-600 text-white py-2 px-4 rounded-lg hover:bg-slate-700 flex items-center justify-center gap-2"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 16.5v2.25A2.251 2.251 0 004.519 21H12a9 9 0 009-9V10.5A2.251 2.251 0 0017.482 6H7.519a2.251 2.251 0 00-2.121 1.898L3 16.5v2.25a2.251 2.251 0 00.519 1.59L12 21l6.981-6.981a2.25 2.25 0 000-3.182L19.482 6H19.5a2.251 2.251 0 00-.519-1.59L12 3l-6.981 6.981A2.25 2.25 0 003 16.5v2.25ZM4 15.75v-5.458l8.458-8.456a.75.75 0 011.061 0L16.5 4.5v10.5H4Z"></path></svg>
+          Load Cookies ke Browser
+        </button>
+
+        <button 
+          hx-get="/api/accounts/{{ account.id }}/cookies/validate"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="w-full bg-slate-600 text-white py-2 px-4 rounded-lg hover:bg-slate-700 flex items-center justify-center gap-2"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0Z"></path></svg>
+          Validasi Cookie (Cek Login)
+        </button>
+      </div>
+
+      <div class="bg-slate-50 rounded-lg p-3 mt-4">
+        <p class="text-xs text-slate-600">
+          <strong>Info:</kucing> Cookie disimpan per profil CloakBrowser. Data: cookies.json, localStorage.json, sessionStorage.json. 
+          Login manual akan membuka browser headful, setelah login klik "Simpan Cookie" lalu browser ditutup otomatis.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Toast function
+  function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.style.cssText = `
+      position:fixed; bottom:20px; right:20px; z-index:9999;
+      padding:12px 20px; border-radius:8px; color:white;
+      background:${type === 'error' ? '#ef4444' : '#16a34a'};
+      box-shadow:0 4px 12px rgba(0,0,0,0.2);
+      animation:slideIn 0.3s ease;
+    `;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.style.animation = 'slideOut 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 3000);
+  }
+</script>
+
+<style>
+  @keyframes slideIn { from { opacity:0; transform:translateX(100px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes slideOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(100px); } }
+</style>

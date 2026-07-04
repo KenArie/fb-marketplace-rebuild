@@ -1,0 +1,95 @@
+{% for listing in listings %}
+<tr data-id="{{ listing.id }}" data-fb-id="{{ listing.fb_listing_id or '' }}" data-account-id="{{ listing.account_id }}">
+    <td><input type="checkbox" class="row-checkbox" value="{{ listing.id }}" onchange="updateBulkActions()"></td>
+    <td class="thumb-cell">
+        {% if listing.thumbnail_path %}
+        <img src="/static/{{ listing.thumbnail_path }}" alt="" class="thumb-img" loading="lazy" onclick="viewListing('{{ listing.fb_listing_id }}', {{ listing.id }})" style="cursor: pointer;">
+        {% else %}
+        <div class="thumb-img flex items-center justify-center" onclick="viewListing('{{ listing.fb_listing_id }}', {{ listing.id }})" style="cursor: pointer;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+        </div>
+        {% endif %}
+    </td>
+    <td class="title-cell" onclick="viewListing('{{ listing.fb_listing_id }}', {{ listing.id }})" style="cursor: pointer;">
+        <span class="title-text">{{ listing.title }}</span>
+        <span class="meta-text">{{ listing.price|format_price }} • {{ listing.date_posted or 'Tanggal tidak tersedia' }}</span>
+    </td>
+    <td class="text-center">
+        <span class="status-badge {{ listing.get_status_badge_class() }}">{{ listing.status.value.replace('_', ' ').title() }}</span>
+    </td>
+    <td class="text-center">
+        <span class="count-badge" style="color: {{ '#16a34a' if listing.leads_count > 0 else 'var(--text-muted)' }}">{{ listing.leads_count }}</span>
+    </td>
+    <td class="text-center">
+        <span class="count-badge">{{ listing.insights_clicks }}</span>
+    </td>
+    <td class="text-center">
+        {% if period.value == '7d' %}
+            {% set trend_val = listing.trend_7d %}
+        {% elif period.value == '14d' %}
+            {% set trend_val = listing.trend_14d %}
+        {% else %}
+            {% set trend_val = listing.trend_30d %}
+        {% endif %}
+        <span class="trend {{ 'up' if trend_val > 1 else ('down' if trend_val < -1 else 'neutral') }}">
+            <span>{{ listing.get_trend_symbol(period) }}</span>
+            <span id="trendValue-{{ listing.id }}">{{ trend_val|round(1) }}%</span>
+        </span>
+    </td>
+    <td>
+        <div class="action-menu" onmouseleave="closeAllDropdowns()">
+            <button class="action-menu-btn" onclick="toggleDropdown(this)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="19" cy="12" r="1"></circle>
+                    <circle cx="5" cy="12" r="1"></circle>
+                </svg>
+            </button>
+            <div class="action-dropdown" id="dropdown-{{ listing.id }}">
+                <a href="#" onclick="viewListing('{{ listing.fb_listing_id }}', {{ listing.id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    Lihat tawaran
+                </a>
+                <a href="#" onclick="editListing({{ listing.id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    Edit tawaran
+                </a>
+                <a href="#" onclick="updateListing({{ listing.id }}, '{{ listing.fb_listing_id }}', {{ listing.account_id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    Perbarui penawaran
+                </a>
+                <a href="#" onclick="markSold({{ listing.id }}, '{{ listing.fb_listing_id }}', {{ listing.account_id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"></path></svg>
+                    Tandai sebagai terjual
+                </a>
+                <a href="#" onclick="markPending({{ listing.id }}, '{{ listing.fb_listing_id }}', {{ listing.account_id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+                    Tandai sebagai menunggu
+                </a>
+                <hr style="margin: 4px 0; border-color: var(--border-color);">
+                <a href="#" onclick="viewMessages({{ listing.id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    Lihat pesan
+                </a>
+                <a href="#" onclick="viewInsights({{ listing.id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path></svg>
+                    Lihat insights
+                </a>
+                <hr style="margin: 4px 0; border-color: var(--border-color);">
+                <button class="danger w-full text-left" onclick="deleteListing({{ listing.id }}, '{{ listing.fb_listing_id }}', {{ listing.account_id }})">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    Hapus tawaran
+                </button>
+            </div>
+        </div>
+    </td>
+</tr>
+{% else %}
+<tr>
+    <td colspan="8" class="text-center py-8 text-muted">Tidak ada listing ditemukan</td>
+</tr>
+{% endfor %}

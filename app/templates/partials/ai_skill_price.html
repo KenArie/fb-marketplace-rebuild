@@ -1,0 +1,53 @@
+<!-- Skill: Suggest Price -->
+<div style="flex:1;display:flex;flex-direction:column">
+    <form id="form-suggest_price" onsubmit="event.preventDefault(); executeSkill('suggest_price', 'form-suggest_price')">
+        <div class="form-group">
+            <label class="form-label">Nama Produk *</label>
+            <input type="text" class="form-input" name="product_name" required placeholder="Contoh: iPhone 13 Pro Max 256GB">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Kategori</label>
+                <input type="text" class="form-input" name="category" placeholder="Elektronik > Ponsel">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Brand</label>
+                <input type="text" class="form-input" name="brand" placeholder="Apple">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Kondisi</label>
+                <select class="form-select" name="condition">
+                    <option value="Baru">Baru</option>
+                    <option value="Bekas - Seperti Baru">Bekas - Seperti Baru</option>
+                    <option value="Bekas - Baik">Bekas - Baik</option>
+                    <option value="Bekas - Fair">Bekas - Fair</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Harga Original (Rp)</label>
+                <input type="number" class="form-input" name="original_price" placeholder="20000000" min="0">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Spesifikasi (JSON object)</label>
+            <textarea class="form-textarea" name="specs" rows="3" placeholder='{"Layar": "6.7 inch", "Chip": "A15 Bionic", "Storage": "256GB"}'></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Usia (bulan)</label>
+                <input type="number" class="form-input" name="age_months" value="0" min="0" placeholder="12">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" id="btn-suggest_price">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2">
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+            Suggest Price
+        </button>
+    </form>
+
+    <div id="result-suggest_price" style="display:none"></div>
+</div>

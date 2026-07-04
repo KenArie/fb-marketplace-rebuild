@@ -1,0 +1,1978 @@
+{% extends "base.html" %}
+
+{% block title %}Inbox{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== Inbox Custom Styles (Tailwind-compatible) ===== */
+
+/* ===== Scrollbar - FB Messenger Style ===== */
+.thread-list::-webkit-scrollbar,
+.message-list::-webkit-scrollbar,
+.account-tabs::-webkit-scrollbar {
+    width: 8px;
+}
+.thread-list::-webkit-scrollbar-track,
+.message-list::-webkit-scrollbar-track,
+.account-tabs::-webkit-scrollbar-track {
+    background: transparent;
+}
+.thread-list::-webkit-scrollbar-thumb {
+    background: #bcc0c4;
+    border-radius: 4px;
+    border: 2px solid #f0f2f5;
+}
+.thread-list::-webkit-scrollbar-thumb:hover {
+    background: #9ea3a8;
+}
+.message-list::-webkit-scrollbar-thumb {
+    background: #bcc0c4;
+    border-radius: 4px;
+    border: 2px solid #e4e6eb;
+}
+.message-list::-webkit-scrollbar-thumb:hover {
+    background: #9ea3a8;
+}
+.account-tabs::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+.account-tabs::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Dark scrollbar for logs */
+.logs-body::-webkit-scrollbar-track { background: #0f172a; }
+.logs-body::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+.logs-body::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* Animations */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(0, 132, 255, 0.4); } 70% { box-shadow: 0 0 0 8px rgba(0, 132, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 132, 255, 0); } }
+@keyframes pulse-badge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+@keyframes messageAppear { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes shimmer { 0% { background-position: -200px 0; } 100% { background-position: calc(200px + 100%) 0; } }
+
+.animate-spin { animation: spin 1s linear infinite; }
+.animate-fade-in { animation: fadeIn 0.2s ease; }
+.animate-slide-up { animation: slideUp 0.25s ease-out; }
+.animate-fade-in-up { animation: fadeInUp 0.2s ease-out; }
+.animate-pulse-ring { animation: pulse-ring 2s infinite; }
+.animate-pulse-badge { animation: pulse-badge 1.5s infinite; }
+
+/* Focus styles */
+.focus-ring:focus { outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3); }
+
+/* Thread item - FB Messenger style */
+.thread-item {
+    transition: background-color 0.12s ease;
+    border-radius: 8px !important;
+    padding: 6px 10px !important;
+    border: none !important;
+    margin-bottom: 1px;
+    cursor: pointer;
+}
+.thread-item:hover { background-color: #e4e6eb; }
+.thread-item.active { background-color: #e4e6eb; }
+.thread-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 60%;
+    background: #0084ff;
+    border-radius: 0 2px 2px 0;
+}
+.thread-item .thread-name { font-size: 15px; }
+.thread-item .thread-last-msg { font-size: 13px; color: #65676b; }
+.thread-item.unread .thread-name { font-weight: 700; color: #050505; }
+.thread-item.unread .thread-last-msg { color: #050505; font-weight: 500; }
+/* Thread avatar */
+.thread-avatar {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px;
+    border-radius: 50% !important;
+    font-size: 18px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+/* Unread styling - FB Messenger bold + blue accent */
+.thread-item.unread .thread-name { font-weight: 700; color: #050505; }
+.thread-item.unread .thread-last-msg { color: #050505; font-weight: 500; }
+.thread-item:not(.unread) .thread-name { font-weight: 400; color: #050505; }
+.thread-item:not(.unread) .thread-last-msg { color: #65676b; font-weight: 400; }
+.thread-item .thread-time { color: #65676b; font-size: 12px; }
+.thread-item.unread .thread-time { color: #0084ff; font-weight: 500; }
+
+/* Empty thread list */
+.empty-thread-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+}
+.empty-thread-list .empty-icon {
+    width: 64px;
+    height: 64px;
+    background: #f0f2f5;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+.empty-thread-list .empty-icon svg {
+    width: 32px;
+    height: 32px;
+    color: #b0b5b9;
+}
+.empty-thread-list h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #050505;
+    margin: 0 0 4px 0;
+}
+.empty-thread-list p {
+    font-size: 14px;
+    color: #65676b;
+    margin: 0;
+}
+
+/* Account tab */
+.account-tab { transition: all 0.15s ease; position: relative; }
+.account-tab:hover { background-color: #f1f5f9; border-color: #3b82f6; }
+.account-tab.active { background-color: #eff6ff; border-color: #3b82f6; color: #2563eb; }
+
+/* Filter tabs */
+.filter-tab {
+    position: relative;
+    padding-bottom: 8px;
+}
+.filter-tab.active {
+    color: #0084ff;
+    border-bottom-color: #0084ff;
+    font-weight: 600;
+}
+.filter-tab:hover {
+    background-color: #f0f2f5;
+}
+
+/* Thread more options */
+.thread-more-btn {
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.thread-item:hover .thread-more-btn {
+    opacity: 1;
+}
+.thread-more-menu {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    z-index: 50;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    min-width: 160px;
+    padding: 4px 0;
+}
+.thread-more-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    font-size: 13px;
+    color: #050505;
+}
+.thread-more-menu button:hover {
+    background: #f0f2f5;
+}
+.thread-more-menu button.danger {
+    color: #dc2626;
+}
+.thread-more-menu button.danger:hover {
+    background: #fef2f2;
+}
+.account-tab.offline { opacity: 0.6; }
+
+/* Unread badge on account tab */
+.account-tab .unread-indicator {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background: #ef4444;
+    color: white;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.account-tab .unread-indicator.pulse { animation: pulse-badge 1.5s infinite; }
+
+        /* Listing card - FB Marketplace blue style */
+        .listing-card {
+            background: linear-gradient(135deg, #0084ff 0%, #0073e6 100%);
+            border-radius: 12px;
+            padding: 8px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            color: white;
+            text-decoration: none;
+        }
+        .listing-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 132, 255, 0.3);
+        }
+        .listing-card img {
+            width: 48px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 8px;
+            flex-shrink: 0;
+            background: rgba(255,255,255,0.2);
+        }
+        .listing-card .listing-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .listing-card .listing-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: white;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.3;
+        }
+        .listing-card .listing-price {
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.95);
+            margin-top: 2px;
+        }
+        .listing-card .listing-meta {
+            font-size: 11px;
+            color: rgba(255,255,255,0.7);
+            margin-top: 1px;
+        }
+
+        /* Thread header - FB Messenger style */
+.thread-header-bar {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e4e6eb !important;
+    box-shadow: none !important;
+}
+.thread-header-bar .avatar {
+    box-shadow: 0 0 0 2px #e4e6eb;
+}
+.thread-header-bar h4 {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #050505 !important;
+}
+.thread-header-bar .info p {
+    color: #65676b !important;
+}
+
+/* Composer - FB Messenger style */
+.inbox-composer {
+    background: #ffffff !important;
+    border-top: 1px solid #e4e6eb !important;
+    padding: 8px 12px !important;
+}
+.composer-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+.composer-actions {
+    display: flex;
+    gap: 2px;
+    padding-bottom: 8px;
+}
+.composer-actions button {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #0084ff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+}
+.composer-actions button:hover {
+    background: #f0f2f5;
+}
+.composer-input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.composer-input-wrap input {
+    flex: 1;
+    border: none !important;
+    background: #f0f2f5 !important;
+    border-radius: 20px !important;
+    padding: 10px 44px 10px 16px !important;
+    font-size: 15px !important;
+    outline: none !important;
+}
+.composer-input-wrap input:focus {
+    background: #e4e6eb !important;
+}
+.composer-input-wrap input::placeholder {
+    color: #65676b;
+}
+.send-btn-wrap {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+.composer-send {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: #0084ff !important;
+    color: white !important;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, transform 0.1s;
+    box-shadow: none !important;
+}
+.composer-send:hover:not(:disabled) {
+    background: #0073e6 !important;
+    transform: scale(1.05) !important;
+}
+.composer-send:disabled {
+    opacity: 0.4 !important;
+    cursor: not-allowed !important;
+}
+
+/* Scrape button loading */
+.scrape-btn-loading .btn-text { display: none; }
+.scrape-btn-loading .spinner { display: inline-block !important; }
+
+/* Reply spinner - override Tailwind hidden for spinner toggle */
+.btn-send .reply-icon,
+.btn-send .reply-spinner { display: block; }
+.btn-send .reply-spinner { display: none !important; }
+.btn-send .reply-icon.hidden { display: none !important; }
+.btn-send .reply-spinner.hidden { display: none !important; }
+.btn-send .reply-spinner:not(.hidden) { display: block !important; }
+
+/* ===== Facebook Messenger Style Messages (exact match) ===== */
+.message-list {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 16px 16px;
+    background: #e4e6eb;
+    /* FB Messenger chat background pattern */
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c4c9d1' fill-opacity='0.15'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.message-group {
+    margin-bottom: 8px;
+}
+.message-group-header {
+    text-align: center;
+    margin: 12px 0 8px;
+}
+.message-group-date {
+    display: inline-block;
+    color: #65676b;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 12px;
+}
+.msg-bubble-wrap {
+    display: flex;
+    margin-bottom: 2px;
+    max-width: 100%;
+    padding: 0 60px;
+}
+.msg-bubble-wrap.outgoing {
+    justify-content: flex-end;
+}
+.msg-bubble-wrap.incoming {
+    justify-content: flex-start;
+}
+.msg-bubble {
+    animation: messageAppear 0.2s ease-out;
+    max-width: 65%;
+    padding: 8px 12px;
+    border-radius: 18px;
+    position: relative;
+    word-wrap: break-word;
+    line-height: 1.4;
+}
+.msg-bubble:first-of-type {
+    margin-top: 4px;
+}
+.msg-bubble.incoming {
+    background-color: #e4e6eb;
+    border-bottom-left-radius: 4px;
+    margin-right: auto;
+}
+.msg-bubble.incoming:last-in-group {
+    border-bottom-left-radius: 18px;
+}
+.msg-bubble.outgoing {
+    background-color: #0084ff;
+    color: white;
+    border-bottom-right-radius: 4px;
+    margin-left: auto;
+}
+.msg-bubble .msg-sender {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 2px;
+    color: #1c1e21;
+}
+.msg-bubble.outgoing .msg-sender { color: rgba(255, 255, 255, 0.9); }
+.msg-bubble .msg-content {
+    font-size: 15px;
+    line-height: 1.35;
+    word-break: break-word;
+}
+.msg-bubble .msg-meta {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 2px;
+    font-size: 11px;
+}
+.msg-bubble.incoming .msg-meta { color: #65676b; }
+.msg-bubble.outgoing .msg-meta { color: rgba(255, 255, 255, 0.7); }
+.msg-bubble .msg-time { font-size: 11px; white-space: nowrap; }
+
+/* Message status icons */
+.msg-status { display: inline-flex; align-items: center; margin-left: 4px; }
+.msg-status svg { width: 14px; height: 14px; flex-shrink: 0; }
+.msg-status.sent svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.msg-status.delivered svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.msg-status.seen svg { fill: currentColor; }
+
+/* ===== Messenger realism: compact composer, sharper chat padding ===== */
+.inbox-composer { padding: 6px 10px !important; }
+.composer-row { gap: 6px; }
+.composer-actions button { width: 34px; height: 34px; }
+.composer-input-wrap input { padding: 9px 42px 9px 14px !important; }
+.send-btn-wrap { right: 3px; }
+.composer-send { width: 34px !important; height: 34px !important; }
+.msg-bubble-wrap { padding: 0 44px; }
+
+/* ===== Messenger visual polish ===== */
+.message-list { background: #ffffff; padding: 12px 0; }
+.msg-bubble-wrap { margin-bottom: 2px; position: relative; padding: 0 16px; display: flex; align-items: flex-end; }
+.msg-bubble-wrap.incoming { padding-left: 12px; }
+.msg-avatar-container { width: 28px; height: 28px; margin-right: 8px; flex-shrink: 0; }
+.msg-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #e4e6eb; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; color: #65676b; overflow: hidden; }
+.msg-bubble { font-size: 15px; line-height: 1.4; word-break: break-word; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 8px 12px; border-radius: 18px; max-width: 65%; }
+
+/* Bubble colors */
+.msg-bubble.outgoing { background-color: #0084ff; color: white; margin-left: auto; }
+.msg-bubble.incoming { background-color: #e4e6eb; color: #050505; margin-right: auto; }
+
+/* Dynamic grouping border radii */
+.msg-bubble-wrap.outgoing.first-in-group .msg-bubble { border-bottom-right-radius: 4px; }
+.msg-bubble-wrap.outgoing.middle-in-group .msg-bubble { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.msg-bubble-wrap.outgoing.last-in-group .msg-bubble { border-top-right-radius: 4px; }
+
+.msg-bubble-wrap.incoming.first-in-group .msg-bubble { border-bottom-left-radius: 4px; }
+.msg-bubble-wrap.incoming.middle-in-group .msg-bubble { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+.msg-bubble-wrap.incoming.last-in-group .msg-bubble { border-top-left-radius: 4px; }
+
+/* Group spacing */
+.msg-bubble-wrap.last-in-group { margin-bottom: 8px; }
+
+/* Meta */
+.msg-meta-row { display: flex; align-items: center; padding: 0 44px; margin-bottom: 12px; margin-top: 2px; font-size: 11px; color: #65676b; }
+.msg-meta-row.outgoing { justify-content: flex-end; }
+.msg-meta-row.incoming { justify-content: flex-flex-start; padding-left: 48px; }
+.msg-time { margin-right: 4px; }
+.msg-status { display: inline-flex; align-items: center; }
+.msg-status svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.msg-sender { font-weight: 600; font-size: 12px; color: #65676b; margin-bottom: 2px; margin-left: 12px; }
+.message-group-header { margin: 16px 0 12px; text-align: center; }
+.message-group-date { font-size: 12px; color: #65676b; font-weight: 500; }
+
+/* Logs panel */
+.logs-body { font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace; }
+.log-line { white-space: pre-wrap; word-break: break-word; margin: 2px 0; }
+.log-line .time { color: #64748b; margin-right: 8px; }
+.log-line.info { color: #60a5fa; }
+.log-line.success { color: #4ade80; }
+.log-line.warning { color: #fbbf24; }
+.log-line.error { color: #f87171; }
+.log-line.debug { color: #94a3b8; }
+
+/* Modal overlay */
+.modal-overlay { animation: fadeIn 0.2s ease; }
+
+/* Empty state */
+.empty-state-icon { opacity: 0.3; }
+
+/* Top progress bar during scrape */
+#scrapeTopProgress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #3b82f6, #06b6d4);
+    transform-origin: left;
+    transform: scaleX(0);
+    z-index: 9999;
+    transition: transform 0.3s ease;
+}
+#scrapeTopProgress.active { transform: scaleX(1); }
+
+/* Typing indicator */
+.typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 8px 12px;
+    align-self: flex-start;
+}
+.typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background: #94a3b8;
+    border-radius: 50%;
+    animation: typing 1.4s infinite ease-in-out;
+}
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Auto-refresh indicator */
+.refresh-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #64748b;
+}
+.refresh-indicator .spinner-mini {
+    width: 12px; height: 12px;
+    border: 2px solid #cbd5e1;
+    border-top-color: #3b82f6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* Scrollbar for message list */
+.message-list::-webkit-scrollbar { width: 8px; }
+.message-list::-webkit-scrollbar-track { background: #f0f2f5; }
+.message-list::-webkit-scrollbar-thumb { background: #bcc0c4; border-radius: 4px; border: 2px solid #f0f2f5; }
+.message-list::-webkit-scrollbar-thumb:hover { background: #9ea3a8; }
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .inbox-sidebar { width: 340px !important; }
+}
+@media (max-width: 768px) {
+    .inbox-layout { flex-direction: column; }
+    .inbox-sidebar { width: 100% !important; height: 45vh; min-height: 300px; border-right: none; border-bottom: 1px solid #e2e8f0; }
+    .inbox-main { min-height: 55vh; }
+}
+
+/* FIX: Tailwind arbitrary value h-[calc(100vh-180px)] is NOT in pre-compiled tailwind.css */
+/* Enforce layout height & sidebar width explicitly */
+.inbox-layout {
+    height: calc(100vh - 180px) !important;
+    max-height: calc(100vh - 180px) !important;
+}
+.inbox-sidebar {
+    width: 384px !important;          /* w-96 = 24rem = 384px */
+    max-width: 384px !important;
+    flex: 0 0 384px !important;       /* flex-basis override */
+}
+
+/* FIX: Tailwind size utilities missing from compiled CSS */
+.w-7 { width: 1.75rem !important; }    /* 28px */
+.h-7 { height: 1.75rem !important; }   /* 28px */
+.w-9 { width: 2.25rem !important; }    /* 36px */
+.h-9 { height: 2.25rem !important; }   /* 36px */
+.w-96 { width: 24rem !important; }     /* 384px */
+.w-20 { width: 5rem !important; }
+.h-20 { height: 5rem !important; }
+.h-56 { height: 14rem !important; }
+.h-2 { height: 0.5rem !important; }
+.w-4 { width: 1rem !important; }
+.h-4 { height: 1rem !important; }
+.w-5 { width: 1.25rem !important; }
+.h-5 { height: 1.25rem !important; }
+
+/* FIX: Tailwind color utilities missing */
+.text-\[#0084ff\] { color: #0084ff !important; }
+.bg-\[#0084ff\] { background-color: #0084ff !important; }
+.border-\[#0084ff\] { border-color: #0084ff !important; }
+
+/* FIX: Tailwind spacing utilities missing */
+.px-1\.5 { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
+.py-0\.5 { padding-top: 0.125rem !important; padding-bottom: 0.125rem !important; }
+.mb-0\.5 { margin-bottom: 0.125rem !important; }
+.py-10 { padding-top: 2.5rem !important; padding-bottom: 2.5rem !important; }
+.pl-10 { padding-left: 2.5rem !important; }
+.pr-4 { padding-right: 1rem !important; }
+.left-3 { left: 0.75rem !important; }
+.top-1\/2 { top: 50% !important; }
+.-translate-y-1\/2 { transform: translateY(-50%) !important; }
+
+/* FIX: Tailwind state utilities missing */
+.disabled\:opacity-50:disabled { opacity: 0.5 !important; }
+.disabled\:cursor-not-allowed:disabled { cursor: not-allowed !important; }
+.hover\:bg-slate-100:hover { background-color: #f1f5f9 !important; }
+.hover\:bg-slate-200:hover { background-color: #e2e8f0 !important; }
+.hover\:bg-slate-50:hover { background-color: #f8fafc !important; }
+.hover\:bg-blue-700:hover { background-color: #1d4ed8 !important; }
+.hover\:bg-green-700:hover { background-color: #047857 !important; }
+.hover\:bg-red-50:hover { background-color: #fef2f2 !important; }
+.hover\:text-blue-600:hover { color: #2563eb !important; }
+.hover\:text-red-600:hover { color: #dc2626 !important; }
+.hover\:text-slate-600:hover { color: #475569 !important; }
+.hover\:border-blue-500:hover { border-color: #3b82f6 !important; }
+.hover\:border-red-500:hover { border-color: #ef4444 !important; }
+.hover\:underline:hover { text-decoration: underline !important; }
+
+/* FIX: Tailwind focus utilities missing */
+.focus\:ring-2:focus { --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color); --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color); box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.focus\:ring-blue-500:focus { --tw-ring-color: #3b82f6; }
+.focus\:ring-green-500:focus { --tw-ring-color: #22c55e; }
+.focus\:ring-offset-2:focus { --tw-ring-offset-width: 2px; }
+.focus\:border-transparent:focus { border-color: transparent !important; }
+
+/* FIX: Tailwind misc utilities missing */
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05) !important; }
+.max-w-sm { max-width: 24rem !important; }
+.leading-relaxed { line-height: 1.625 !important; }
+.whitespace-nowrap { white-space: nowrap !important; }
+.items-baseline { align-items: baseline !important; }
+.bg-gradient-to-r { background-image: linear-gradient(to right, var(--tw-gradient-stops)) !important; }
+.to-blue-400 { --tw-gradient-to: #60a5fa; }
+.to-blue-700 { --tw-gradient-to: #1d4ed8; }
+.bg-black\/45 { background-color: rgba(0,0,0,0.45) !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header - FB Messenger Style -->
+<div class="page-header mb-4 flex items-center gap-3">
+    <svg style="width:28px;height:28px;color:#0084ff" class="w-7 h-7 text-[#0084ff]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.04 2 11.04c0 2.87 1.52 5.42 3.87 7.02V22l3.67-2c1.06.3 2.18.47 3.33.47 5.52 0 10-4.04 10-9.04S17.52 2 12 2zm1.04 12.6l-2.66-2.83-5.27 2.83 5.74-6.08 2.73 2.83 5.2-2.77z"/></svg>
+    <div>
+        <h1 class="text-xl font-bold text-slate-800" style="margin:0;">Pesan</h1>
+    </div>
+</div>
+
+<!-- Top Progress Bar (during scrape) -->
+<div id="scrapeTopProgress" class="hidden"></div>
+
+<div class="inbox-layout flex h-[calc(100vh-180px)] min-h-[500px] border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
+    <!-- Sidebar - Account Tabs + Thread List -->
+    <div class="inbox-sidebar w-96 flex-shrink-0 border-r border-slate-200 bg-white flex flex-col" style="width:350px;max-width:350px;flex:0 0 350px;">
+        
+        <!-- Account Tabs -->
+        <div class="account-tabs flex gap-2 p-3 border-b border-slate-200 bg-white overflow-x-auto relative"
+             id="accountTabs" role="tablist" aria-label="Akun Facebook"
+             hx-get="/api/inbox/account-stats/fragment"
+             hx-trigger="load, htmx-refresh from:body"
+             hx-target="#accountTabs"
+             hx-swap="innerHTML"
+             hx-indicator="#loading-accounts">
+            <span class="px-3 py-2 text-sm text-slate-500" id="loading-accounts">Memuat akun...</span>
+        </div>
+
+        <!-- Toolbar: Search + Sort + Auto-refresh + Scrape -->
+        <div class="inbox-toolbar p-3 border-b border-slate-200 bg-white flex flex-wrap gap-2 items-center">
+            <div class="relative flex-1 min-w-[140px]">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <input type="text" class="inbox-search w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                       placeholder="Cari percakapan..." id="inboxSearch" oninput="filterThreads(this.value)" aria-label="Cari percakapan">
+            </div>
+            <select class="sort-select px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-600 text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer" id="sortSelect" 
+                    hx-get="/api/inbox/fragment"
+                    hx-trigger="change"
+                    hx-target="#threadList"
+                    hx-include="#accountTabs [role='tab'][aria-selected='true'], #inboxSearch"
+                    aria-label="Urutkan" style="min-width: 120px;">
+                <option value="newest">Terbaru</option>
+                <option value="unread">Belum dibaca</option>
+                <option value="name">Nama (A-Z)</option>
+            </select>
+            
+            <!-- Auto-refresh toggle -->
+            <div class="refresh-indicator flex items-center gap-2 px-2 py-1 bg-blue-50 rounded-lg border border-blue-100" id="autoRefreshIndicator" style="display: none;">
+                <span class="spinner-mini"></span>
+                <span id="autoRefreshText">Auto-refresh aktif</span>
+                <button onclick="toggleAutoRefresh()" class="text-xs text-blue-600 hover:underline" id="autoRefreshToggle">Matikan</button>
+            </div>
+            
+            <button class="btn-primary scrape-btn inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" id="syncInboxBtn" onclick="startInboxSync()" aria-label="Sync inbox">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2v6h-6"></path>
+                    <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+                    <path d="M3 22v-6h6"></path>
+                    <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+                </svg>
+                <span class="btn-text">Sync Inbox</span>
+                <span class="spinner w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin hidden" aria-hidden="true"></span>
+            </button>
+            <button class="btn-primary scrape-btn inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" id="scrapeInboxBtn" onclick="startInboxScrape()" aria-label="Scrape inbox">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span class="btn-text">Scrape Inbox</span>
+                <span class="spinner w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin hidden" aria-hidden="true"></span>
+            </button>
+            <div class="scrape-status text-xs text-slate-500 px-3 py-1 bg-slate-100 rounded-lg whitespace-nowrap" id="scrapeStatus" aria-live="polite"></div>
+        </div>
+
+        <!-- Filter Tabs: Semua / Belum Dibaca -->
+        <div class="inbox-filter-tabs flex border-b border-slate-200 bg-white px-2">
+            <button class="filter-tab flex-1 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 border-b-2 border-transparent transition-all active" 
+                    data-filter="all" onclick="filterByStatus('all')" aria-selected="true" role="tab">
+                Semua
+            </button>
+            <button class="filter-tab flex-1 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 border-b-2 border-transparent transition-all" 
+                    data-filter="unread" onclick="filterByStatus('unread')" aria-selected="false" role="tab">
+                Belum Dibaca
+                <span id="unreadBadge" class="ml-1 inline-flex items-center justify-center min-w-[18px] h-5 px-1.5 text-xs font-bold text-white bg-blue-600 rounded-full hidden">0</span>
+            </button>
+        </div>
+
+        <!-- Thread List -->
+        <div class="thread-list flex-1 overflow-y-auto p-2"
+             id="threadList" role="listbox" aria-label="Daftar percakapan"
+             hx-get="/api/inbox/fragment"
+             hx-trigger="load, htmx-refresh from:body, change from:#sortSelect, input changed delay:500ms from:#inboxSearch"
+             hx-target="#threadList"
+             hx-swap="innerHTML"
+             hx-include="#accountTabs [role='tab'][aria-selected='true'], #sortSelect, #inboxSearch"
+             hx-indicator="#loading-threads">
+            <div class="empty-list text-center py-10 text-slate-500">
+                <span class="text-4xl">✉️</span>
+                <p class="mt-2 text-sm">Memuat percakapan...</p>
+            </div>
+            <span id="loading-threads" class="htmx-indicator text-center py-4 text-slate-500">Memuat...</span>
+        </div>
+
+        <!-- Thread Count -->
+        <div class="thread-count px-3 py-2 border-t border-slate-200 bg-white text-xs text-slate-500 flex items-center justify-between" id="threadCount">
+            <span>0 percakapan</span>
+            <button onclick="htmx.trigger('#threadList', 'htmx-refresh')" class="text-blue-600 hover:underline text-xs" title="Refresh manual">↻</button>
+        </div>
+    </div>
+
+    <!-- Main Panel - Chat View (FB Messenger style) -->
+    <div class="inbox-main flex-1 flex flex-col min-w-0 bg-[#e4e6eb]">
+        <!-- Empty State (default visible) -->
+        <div class="inbox-empty flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center" id="emptyState">
+            <svg class="empty-state-icon w-20 h-20 mb-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <h3 class="text-xl font-medium text-slate-700 mb-2">Pilih Percakapan</h3>
+            <p class="text-sm text-slate-500 max-w-sm">Pilih percakapan dari daftar di sebelah kiri untuk melihat pesan dan membalas</p>
+        </div>
+
+        <!-- Thread View (hidden until thread selected) -->
+        <div id="threadView" class="thread-view hidden flex-col h-full" role="region" aria-label="Detail percakapan" aria-live="polite" style="height:100%;">
+            <!-- Thread Header - FB Messenger Style -->
+            <div class="thread-header-bar px-3 py-2 border-b flex items-center gap-3 flex-shrink-0">
+                <div class="avatar w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center font-bold text-sm flex-shrink-0 relative overflow-hidden" id="threadAvatar">
+                    <img id="threadAvatarImg" class="w-full h-full object-cover hidden" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" alt="">
+                    <span id="threadAvatarInitial" class="flex items-center justify-center w-full h-full">?</span>
+                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full hidden" id="threadOnlineIndicator"></span>
+                </div>
+                <div class="info flex-1 min-w-0">
+                    <h4 class="font-semibold text-slate-800 truncate" id="threadBuyerName" style="font-size:15px;">Nama Pembeli</h4>
+                    <!-- Listing Card - FB Marketplace Style -->
+                    <div id="threadListingCard" class="hidden mt-1 cursor-pointer" onclick="openListingInNewTab()">
+                        <div class="listing-card">
+                            <img id="threadListingPhoto" class="w-10 h-10 object-cover rounded-lg flex-shrink-0 bg-white/20 hidden" src="" alt="">
+                            <div class="listing-info min-w-0 flex-1">
+                                <p class="listing-title truncate" id="threadListingTitle" style="font-size:12px;">-</p>
+                                <p class="listing-price" id="threadListingPrice" style="font-size:13px;"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 truncate" id="threadListingInfo">
+                        <span id="threadListing">-</span>
+                        <span class="text-[10px] px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded ml-2" id="threadTypeBadge" style="display:none;">Marketplace Lead</span>
+                    </p>
+                </div>
+                <div class="actions flex gap-1 flex-shrink-0">
+                    <button class="btn-icon w-8 h-8 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center transition-all" id="markReadBtn" onclick="markThreadRead()" title="Tandai dibaca">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </button>
+                    <button class="btn-icon w-8 h-8 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center transition-all" id="infoBtn" onclick="refreshCurrentThread()" title="Info">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+                    </button>
+                    <button class="btn-icon w-8 h-8 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center transition-all" id="openInMessengerBtn" onclick="openInMessenger()" title="Buka di Messenger">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    </button>
+                    <button class="btn-icon w-8 h-8 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center transition-all" id="openFbBtn" onclick="openFbThread()" title="Buka di Facebook">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="message-list flex-1 overflow-y-auto" id="messageList" role="log" aria-label="Riwayat pesan"></div>
+            
+            <div class="typing-indicator hidden px-4 py-2" id="typingIndicator">
+                <span></span><span></span><span></span>
+            </div>
+            
+            <div class="inbox-composer flex-shrink-0">
+                <div class="composer-row">
+                    <div class="composer-actions">
+                        <button type="button" class="composer-action-btn" title="Lampiran" aria-label="Lampiran" disabled>
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                        </button>
+                        <button type="button" class="composer-action-btn" title="GIF" aria-label="GIF" disabled>
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M10 8v8m4-8v8m-2-4h0"></path></svg>
+                        </button>
+                        <button type="button" class="composer-action-btn" title="Stiker" aria-label="Stiker" disabled>
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
+                        </button>
+                    </div>
+                    
+                    <div class="composer-input-wrap">
+                        <input type="text" id="replyInput" placeholder="Aa" onkeypress="handleReplyKey(event)" aria-label="Ketik balasan" autocomplete="off">
+                        <div class="send-btn-wrap">
+                            <button class="composer-send" id="sendReplyBtn" onclick="sendReply()" aria-label="Kirim balasan" disabled>
+                                <svg class="w-4 h-4 reply-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                                <svg class="w-4 h-4 reply-spinner hidden animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="composer-actions">
+                        <button type="button" class="composer-action-btn" title="Kirim Suka" aria-label="Kirim Suka" disabled>
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scrape Progress Modal -->
+<div class="scrape-modal-overlay fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4 hidden animate-fade-in" id="scrapeModal" role="dialog" aria-modal="true" aria-labelledby="scrapeModalTitle">
+    <div class="scrape-modal bg-white rounded-2xl p-6 w-full max-w-md shadow-xl animate-slide-up">
+        <div class="flex items-center justify-between mb-4">
+            <h4 id="scrapeModalTitle" class="text-lg font-semibold text-slate-800">Scraping Inbox</h4>
+            <button onclick="closeScrapeModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Tutup">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <p class="desc text-sm text-slate-500 mb-6" id="scrapeModalDesc">Memulai proses scraping...</p>
+        <div class="progress-bar h-2 bg-slate-200 rounded-full overflow-hidden mb-3">
+            <div class="progress-fill h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full transition-all duration-300" id="scrapeProgressFill" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-sm mb-4">
+            <span class="text-slate-500" id="scrapeModalStatus">0%</span>
+            <span class="text-slate-400" id="scrapeModalDetail">Memulai...</span>
+        </div>
+        <div class="flex gap-3">
+            <button class="btn-close flex-1 px-4 py-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 font-medium hover:bg-slate-200 hover:border-blue-500 hover:text-blue-600 transition-all" onclick="closeScrapeModal()">Tutup</button>
+            <button class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-all hidden" id="scrapeRetryBtn" onclick="retryScrape()">Coba Lagi</button>
+        </div>
+    </div>
+</div>
+
+<!-- Logs Panel -->
+<div class="logs-panel fixed bottom-0 left-0 right-0 h-56 bg-slate-50 border-t border-slate-200 z-40 flex-col hidden animate-slide-up" id="logsPanel" role="region" aria-label="Log sistem">
+    <div class="logs-header px-4 py-3 border-b border-slate-200 bg-white flex justify-between items-center">
+        <h5 class="text-xs font-semibold text-slate-600">Log Scraping</h5>
+        <div class="controls flex gap-2">
+            <button onclick="clearLogs()" class="px-3 py-1 text-xs rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-blue-500 hover:text-blue-600 transition-all">Bersihkan</button>
+            <button onclick="toggleLogsPanel()" class="px-3 py-1 text-xs rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-red-50 hover:border-red-500 hover:text-red-600 transition-all">Tutup</button>
+        </div>
+    </div>
+    <div class="logs-body flex-1 overflow-y-auto p-3 text-xs leading-relaxed" id="logsBody" style="font-family: 'JetBrains Mono', 'Fira Code', monospace; background: #0f172a; color: #94a3b8; border-radius: 0 0 12px 12px;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // ===== State =====
+    let currentThreadId = null;
+    let currentAccountId = null;
+    let accountsData = [];
+    let inboxCleanup = null;
+    let scrapeModalTimeout = null;
+    let autoRefreshInterval = null;
+    let autoRefreshEnabled = false;
+    let lastThreadCount = 0;
+    let currentFilter = 'all'; // 'all' or 'unread'
+
+    // ===== Init =====
+    document.addEventListener('DOMContentLoaded', async () => {
+        // Initialize HTMX auto-refresh for threads if account is selected
+        startAutoRefresh(); // Enable auto-refresh by default
+        
+        const replyInput = document.getElementById('replyInput');
+        const sendBtn = document.getElementById('sendReplyBtn');
+        if (replyInput && sendBtn) {
+            replyInput.addEventListener('input', () => {
+                sendBtn.disabled = !replyInput.value.trim() || !currentThreadId;
+            });
+        }
+    });
+    
+    // Convert relative times after HTMX swap or JS render
+    function updateRelativeTimes(container) {
+        container.querySelectorAll('.thread-time[data-iso]').forEach(el => {
+            const iso = el.getAttribute('data-iso');
+            if (iso) {
+                el.textContent = formatTime(iso);
+            }
+        });
+    }
+    
+    // Hook into HTMX to update relative times after thread list loads
+    document.body.addEventListener('htmx:afterSettle', (evt) => {
+        if (evt.detail.target.id === 'threadList' || evt.detail.target.closest('#threadList')) {
+            updateRelativeTimes(document.getElementById('threadList'));
+            applyFilterToThreads(currentFilter);
+            updateUnreadBadge();
+        }
+    });
+
+    // ===== Auto Refresh =====
+    // Auto-refresh uses lightweight sync (/api/inbox/sync) every 60s instead of HTMX polling.
+    // Sync is browser-based but much lighter than full scrape (metadata only, no message extraction).
+    function startAutoRefresh() {
+        if (autoRefreshInterval) return;
+        autoRefreshEnabled = true;
+        updateAutoRefreshUI(true);
+        
+        // Refresh every 60 seconds via lightweight sync (WS-driven)
+        autoRefreshInterval = setInterval(() => {
+            if (!document.hidden && autoRefreshEnabled && currentAccountId) {
+                // Trigger lightweight sync in background
+                const syncChannel = `inbox_sync_${currentAccountId}`;
+                
+                // Subscribe to WS channel for this sync
+                if (wsClient) {
+                    wsClient.subscribe(syncChannel);
+                    
+                    // Temporary listener for this auto-sync
+                    const autoSyncCleanup = wsClient.on(`event:${syncChannel}`, (data) => {
+                        if (data.status === 'complete') {
+                            autoSyncCleanup();
+                            loadThreads();
+                            loadAccountStats();
+                        }
+                    });
+                    
+                    fetch(`/api/inbox/sync?account_id=${currentAccountId}`);
+                }
+            }
+        }, 60000);
+    }
+
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
+        }
+        autoRefreshEnabled = false;
+        updateAutoRefreshUI(false);
+    }
+
+    function toggleAutoRefresh() {
+        if (autoRefreshEnabled) {
+            stopAutoRefresh();
+        } else {
+            startAutoRefresh();
+        }
+    }
+
+    function updateAutoRefreshUI(enabled) {
+        const indicator = document.getElementById('autoRefreshIndicator');
+        const toggle = document.getElementById('autoRefreshToggle');
+        const text = document.getElementById('autoRefreshText');
+        
+        if (enabled) {
+            indicator.style.display = 'flex';
+            toggle.textContent = 'Matikan';
+            text.textContent = 'Auto-refresh aktif (60s)';
+        } else {
+            indicator.style.display = 'none';
+        }
+    }
+
+    // Handle visibility change - refresh when tab becomes visible again
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && autoRefreshEnabled && currentAccountId) {
+            loadThreads();
+            loadAccountStats();
+        }
+    });
+
+    // ===== Account Stats & Tabs =====
+    async function loadAccountStats() {
+        try {
+            const resp = await fetch('/api/inbox/account-stats');
+            accountsData = await resp.json();
+            renderAccountTabs();
+            
+            const loggedIn = accountsData.find(a => a.is_logged_in);
+            const defaultAcc = loggedIn || accountsData[0];
+            if (defaultAcc && !currentAccountId) setActiveAccount(defaultAcc.account_id);
+        } catch (e) {
+            console.error('Failed to load account stats:', e);
+        }
+    }
+
+    function renderAccountTabs() {
+        const container = document.getElementById('accountTabs');
+        if (!accountsData.length) {
+            container.innerHTML = '<span class="px-3 py-2 text-sm text-slate-500">Belum ada akun terdaftar</span>';
+            return;
+        }
+        container.innerHTML = accountsData.map(acc => {
+            const unreadCount = acc.unread_count || 0;
+            return `
+            <button class="account-tab flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-600 whitespace-nowrap ${!acc.is_logged_in ? 'offline' : ''}" 
+                    role="tab" aria-selected="false"
+                    data-account-id="${acc.account_id}"
+                    onclick="setActiveAccount(${acc.account_id})"
+                    title="${acc.account_name} • ${acc.thread_count} thread${unreadCount ? ` • ${unreadCount} unread` : ''}${acc.last_scraped ? ` • Last: ${formatTime(acc.last_scraped)}` : ''}">
+                <span class="status-dot w-2 h-2 rounded-full ${acc.is_logged_in ? 'bg-green-500 animate-pulse-ring' : 'bg-red-500'}" aria-hidden="true"></span>
+                <span class="acc-name">${escapeHtml(acc.account_name)}</span>
+                ${acc.thread_count > 0 ? `<span class="badge bg-blue-600 text-white rounded-full px-2 text-[10px] font-semibold min-w-[18px] text-center">${acc.thread_count}</span>` : ''}
+                ${unreadCount > 0 ? `<span class="unread-indicator pulse" aria-label="${unreadCount} pesan belum dibaca">${unreadCount}</span>` : ''}
+                ${!acc.is_logged_in ? `<span class="badge bg-red-500 text-white rounded-full px-2 text-[10px] font-semibold min-w-[18px] text-center">Offline</span>` : ''}
+            </button>
+        `}).join('');
+    }
+
+    function setActiveAccount(accountId) {
+        currentAccountId = accountId;
+        
+        document.querySelectorAll('.account-tab').forEach(tab => {
+            const isActive = parseInt(tab.dataset.accountId) === accountId;
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', isActive);
+        });
+        
+        const acc = accountsData.find(a => a.account_id === accountId);
+        const scrapeBtn = document.getElementById('scrapeInboxBtn');
+        const scrapeStatus = document.getElementById('scrapeStatus');
+        
+        if (scrapeBtn) {
+            scrapeBtn.disabled = !acc?.is_logged_in;
+            scrapeBtn.title = acc?.is_logged_in ? `Scrape inbox untuk ${acc.account_name}` : 'Akun tidak login — tidak bisa scrape';
+        }
+        if (scrapeStatus && acc?.last_scraped) {
+            scrapeStatus.textContent = `Terakhir scrape: ${formatTime(acc.last_scraped)}`;
+        } else if (scrapeStatus) {
+            scrapeStatus.textContent = '';
+        }
+        
+        loadThreads();
+    }
+
+    // ===== Thread Loading =====
+    async function loadThreads() {
+        if (!currentAccountId) {
+            renderThreadList([]);
+            return;
+        }
+        
+        const sortBy = document.getElementById('sortSelect')?.value || 'newest';
+        try {
+            const resp = await fetch(`/api/inbox?account_id=${currentAccountId}&sort_by=${sortBy}`);
+            const threads = await resp.json();
+            renderThreadList(threads);
+        } catch (e) {
+            console.error('Failed to load threads:', e);
+            renderThreadList([]);
+        }
+    }
+
+    function renderThreadList(threads) {
+        const container = document.getElementById('threadList');
+        const countEl = document.getElementById('threadCount');
+        
+        if (!threads || threads.length === 0) {
+            container.innerHTML = `
+                <div class="empty-thread-list">
+                    <div class="empty-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </div>
+                    <h3>Tidak ada percakapan</h3>
+                    <p>Klik "Sync Inbox" untuk memuat percakapan</p>
+                </div>
+            `;
+            if (countEl) countEl.innerHTML = '0 percakapan <button onclick="loadThreads()" class="text-blue-600 hover:underline text-xs ml-2" title="Refresh manual">↻</button>';
+            return;
+        }
+        
+        container.innerHTML = threads.map(t => {
+            const isUnread = (t.unread_count || 0) > 0;
+            const buyerName = t.buyer_name || t.buyers?.split(',')[0]?.trim() || 'Unknown';
+            const initial = buyerName.trim()[0]?.toUpperCase() || '?';
+            const lastMsg = (t.contents || '').trim().slice(0, 100) || 'No messages';
+            const lastTime = t.last_msg_time ? formatTime(t.last_msg_time) : '';
+            const avatarUrl = t.buyer_avatar || '';
+            const listingTitle = t.listing_title || '';
+            const fbListingId = t.fb_listing_id || '';
+            
+            const avatarHtml = avatarUrl 
+                ? `<img src="${escapeHtml(avatarUrl)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.style.background='linear-gradient(135deg,#667eea,#764ba2)';this.parentElement.innerHTML='${escapeHtml(initial)}';">`
+                : escapeHtml(initial);
+            
+            return `
+                <div class="thread-item flex gap-3 cursor-pointer border border-transparent relative ${isUnread ? 'unread' : ''}" 
+                     role="option" 
+                     data-thread-id="${escapeHtml(t.thread_id)}"
+                     data-account-id="${t.account_id}"
+                     data-fb-listing-id="${escapeHtml(fbListingId)}"
+                     onclick="selectThread('${escapeHtml(t.thread_id)}', this, ${t.account_id})"
+                     tabindex="0"
+                     onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); selectThread('${escapeHtml(t.thread_id)}', this, ${t.account_id}); }">
+                    <div class="thread-avatar w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center font-bold text-sm flex-shrink-0 relative overflow-hidden" aria-hidden="true">
+                        ${avatarHtml}
+                    </div>
+                    <div class="thread-info flex-1 min-w-0">
+                        <div class="thread-top flex justify-between items-baseline gap-2 mb-0.5">
+                            <span class="thread-name truncate" title="${escapeHtml(buyerName)}">${escapeHtml(buyerName)}</span>
+                            <span class="thread-time flex-shrink-0 whitespace-nowrap text-xs text-slate-500" data-iso="${escapeHtml(t.last_msg_time || '')}">${escapeHtml(lastTime)}</span>
+                        </div>
+                        <div class="thread-preview flex items-center gap-2">
+                            <span class="thread-last-msg text-sm truncate" title="${escapeHtml(lastMsg)}">${escapeHtml(lastMsg)}</span>
+                            ${isUnread ? `<span class="thread-unread-badge min-w-[5px] h-[5px] rounded-full bg-[#0084ff] flex-shrink-0" aria-label="${t.unread_count} pesan belum dibaca"></span>` : ''}
+                        </div>
+                    </div>
+                    <!-- Thread More Options Button -->
+                    <button class="thread-more-btn absolute right-2 top-2 w-7 h-7 rounded-full bg-white/80 hover:bg-slate-100 flex items-center justify-center transition-all shadow-sm z-10" 
+                            onclick="event.stopPropagation(); showThreadMenu(event, '${escapeHtml(t.thread_id)}', ${t.account_id})"
+                            title="Opsi lainnya">
+                        <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+                    </button>
+                </div>
+            `;
+        }).join('');
+        
+        const unreadCount = threads.filter(t => (t.unread_count||0)>0).length;
+        if (countEl) countEl.innerHTML = `${threads.length} percakapan${unreadCount ? ` • <span class="text-blue-600 font-medium">${unreadCount} unread</span>` : ''} <button onclick="loadThreads()" class="text-blue-600 hover:underline text-xs ml-2" title="Refresh manual">↻</button>`;
+        
+        // Update unread badge in filter tab
+        const unreadBadge = document.getElementById('unreadBadge');
+        if (unreadBadge) {
+            if (unreadCount > 0) {
+                unreadBadge.textContent = unreadCount;
+                unreadBadge.classList.remove('hidden');
+            } else {
+                unreadBadge.classList.add('hidden');
+            }
+        }
+        
+        // Apply current filter after rendering
+        applyFilterToThreads(currentFilter);
+        
+        // Update relative times for JS-rendered threads
+        updateRelativeTimes(document.getElementById('threadList'));
+    }
+
+    // ===== Thread Selection =====
+    async function selectThread(threadId, element, accountId) {
+        document.querySelectorAll('.thread-item').forEach(el => el.classList.remove('active'));
+        if (element) element.classList.add('active');
+
+        currentThreadId = threadId;
+        if (accountId) currentAccountId = accountId;
+
+        document.getElementById('emptyState').classList.add('hidden');
+        const threadView = document.getElementById('threadView');
+        threadView.classList.remove('hidden');
+        threadView.classList.add('flex');
+
+        try {
+            const resp = await fetch(`/api/inbox/thread/${encodeURIComponent(threadId)}?account_id=${currentAccountId}`);
+            const data = await resp.json();
+            renderMessages(data.messages);
+            updateThreadHeader(data.messages);
+            updateComposerState(true);
+        } catch (e) {
+            console.error('Failed to load messages:', e);
+            updateComposerState(false);
+        }
+    }
+
+    // ===== NEW: FB Messenger Style Message Rendering =====
+    function renderMessages(messages) {
+        const container = document.getElementById('messageList');
+        if (!messages.length) {
+            container.innerHTML = '<div class="text-center py-8 text-slate-500 text-sm">Belum ada pesan di thread ini</div>';
+            return;
+        }
+
+        // Group messages by date
+        const groups = groupMessagesByDate(messages);
+        let html = '';
+
+        for (const [dateLabel, msgs] of groups) {
+            html += `
+                <div class="message-group">
+                    <div class="message-group-header">
+                        <span class="message-group-date">${dateLabel}</span>
+                    </div>
+            `;
+            
+            for (let i = 0; i < msgs.length; i++) {
+                const m = msgs[i];
+                const isOutgoing = m.direction === 'outgoing';
+                
+                // Grouping logic for dynamic border radius and avatar
+                const prev = i > 0 ? msgs[i-1] : null;
+                const next = i < msgs.length - 1 ? msgs[i+1] : null;
+                const isSamePrev = prev && prev.direction === m.direction;
+                const isSameNext = next && next.direction === m.direction;
+                
+                let groupClass = '';
+                if (!isSamePrev && isSameNext) groupClass = 'first-in-group';
+                else if (isSamePrev && isSameNext) groupClass = 'middle-in-group';
+                else if (isSamePrev && !isSameNext) groupClass = 'last-in-group';
+                else groupClass = 'single-in-group';
+                if (!isSameNext) groupClass += ' last-in-group'; // ensure spacing after
+
+                const time = m.timestamp ? formatMessageTime(m.timestamp) : '';
+                
+                // Only show avatar on the last message of an incoming group
+                const showAvatar = (!isOutgoing && (!isSameNext));
+                const avatarUrl = m.buyer_avatar || 'https://scontent.xx.fbcdn.net/v/t1.30497-1/143086968_2856368904622192_1959732218791162458_n.png?stp=cp0_dst-png_p40x40&_nc_cat=1&ccb=1-7&_nc_sid=2b20fb&_nc_ohc=xW0A58f2vF4Q7kNvgEQR8eO&_nc_ht=scontent.xx&oh=00_AYBqXGzYqKz7K2Q_q5q1xQyQ8H0qXq9Xq&oe=66A0C8A8';
+
+                html += `
+                    <div class="msg-bubble-wrap ${isOutgoing ? 'outgoing' : 'incoming'} ${groupClass}">
+                        ${!isOutgoing ? `
+                            <div class="msg-avatar-container">
+                                ${showAvatar ? `<img src="${avatarUrl}" class="msg-avatar" alt="Avatar">` : ''}
+                            </div>
+                        ` : ''}
+                        <div class="msg-bubble ${isOutgoing ? 'outgoing' : 'incoming'}" title="${time}">
+                            <div class="msg-content">${escapeHtml(m.content || '')}</div>
+                        </div>
+                    </div>
+                    ${groupClass.includes('last-in-group') ? `
+                        <div class="msg-meta-row ${isOutgoing ? 'outgoing' : 'incoming'}">
+                            <span class="msg-time">${time}</span>
+                            ${isOutgoing ? `
+                                <span class="msg-status sent" title="Terkirim">
+                                    <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            ` : ''}
+                        </div>
+                    ` : ''}
+                `;
+            }
+            
+            html += '</div>';
+        }
+
+        container.innerHTML = html;
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // Group messages by date (Today, Yesterday, or actual date)
+    function groupMessagesByDate(messages) {
+        const groups = new Map();
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yesterday = new Date(today.getTime() - 86400000);
+
+        for (const m of messages) {
+            const ts = m.timestamp ? new Date(m.timestamp) : new Date();
+            const msgDate = new Date(ts.getFullYear(), ts.getMonth(), ts.getDate());
+            
+            let label;
+            if (msgDate.getTime() === today.getTime()) {
+                label = 'Hari Ini';
+            } else if (msgDate.getTime() === yesterday.getTime()) {
+                label = 'Kemarin';
+            } else {
+                label = ts.toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+            }
+            
+            if (!groups.has(label)) {
+                groups.set(label, []);
+            }
+            groups.get(label).push(m);
+        }
+
+        return groups;
+    }
+
+    // Format message time as HH:MM
+    function formatMessageTime(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', hour12: false});
+    }
+
+    function updateThreadHeader(messages) {
+        if (!messages.length) return;
+        const firstMsg = messages[0];
+        const isMarketplace = firstMsg.listing_title && firstMsg.listing_title !== '-';
+        const listingTitle = firstMsg.listing_title || '';
+        const listingPrice = firstMsg.listing_price || '';
+        const listingPhoto = firstMsg.listing_photo || '';
+        const fbListingId = firstMsg.fb_listing_id || '';
+        const buyerAvatar = firstMsg.buyer_avatar || '';
+        const buyerName = firstMsg.buyer_name || 'Unknown';
+        
+        // Update buyer name
+        document.getElementById('threadBuyerName').textContent = buyerName;
+        
+        // Update avatar
+        const avImg = document.getElementById('threadAvatarImg');
+        const avInitial = document.getElementById('threadAvatarInitial');
+        if (buyerAvatar) {
+            avImg.src = buyerAvatar;
+            avImg.classList.remove('hidden');
+            avInitial.style.display = 'none';
+        } else {
+            avImg.classList.add('hidden');
+            avInitial.style.display = 'flex';
+            avInitial.textContent = buyerName.trim()[0]?.toUpperCase() || '?';
+        }
+        
+        // Update listing card
+        const listingCard = document.getElementById('threadListingCard');
+        const listingTitleEl = document.getElementById('threadListingTitle');
+        const listingPriceEl = document.getElementById('threadListingPrice');
+        const listingPhotoEl = document.getElementById('threadListingPhoto');
+        const listingInfo = document.getElementById('threadListingInfo');
+        const threadListingEl = document.getElementById('threadListing');
+        
+        // Store fb_listing_id for openListingInNewTab
+        if (threadListingEl) threadListingEl.dataset.fbListingId = fbListingId || '';
+        if (listingCard) listingCard.dataset.fbListingId = fbListingId || '';
+        
+        if (isMarketplace || listingPhoto || listingPrice) {
+            listingCard.classList.remove('hidden');
+            listingInfo.classList.add('hidden');
+            
+            listingTitleEl.textContent = listingTitle || '-';
+            // Format price with Rp prefix if numeric
+            if (listingPrice) {
+                const numPrice = listingPrice.replace(/[^0-9.]/g, '');
+                if (numPrice && !listingPrice.startsWith('Rp')) {
+                    listingPriceEl.textContent = 'Rp ' + Number(numPrice).toLocaleString('id-ID');
+                } else {
+                    listingPriceEl.textContent = listingPrice;
+                }
+            } else {
+                listingPriceEl.textContent = '';
+            }
+            
+            if (listingPhoto) {
+                listingPhotoEl.src = listingPhoto;
+                listingPhotoEl.classList.remove('hidden');
+            } else {
+                listingPhotoEl.classList.add('hidden');
+            }
+        } else {
+            listingCard.classList.add('hidden');
+            listingInfo.classList.remove('hidden');
+            if (threadListingEl) threadListingEl.textContent = listingTitle || '-';
+        }
+        
+        const badge = document.getElementById('threadTypeBadge');
+        if (badge) {
+            badge.textContent = isMarketplace ? 'Marketplace Lead' : 'Pesan Umum';
+            badge.className = 'text-[10px] px-1.5 py-0.5 rounded ' + (isMarketplace ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700');
+            badge.style.display = 'inline-block';
+        }
+        
+        document.getElementById('threadOnlineIndicator').classList.add('hidden');
+    }
+
+    function updateComposerState(enabled) {
+        const input = document.getElementById('replyInput');
+        const btn = document.getElementById('sendReplyBtn');
+        if (input) input.disabled = !enabled;
+        if (btn) btn.disabled = !enabled || !input?.value.trim();
+    }
+
+    async function refreshCurrentThread() {
+        if (currentThreadId) {
+            const activeEl = document.querySelector('.thread-item.active');
+            await selectThread(currentThreadId, activeEl, currentAccountId);
+        }
+    }
+
+    // ===== Mark as Read =====
+    async function markThreadRead() {
+        if (!currentThreadId || !currentAccountId) return;
+        const item = document.querySelector(`[data-thread-id="${currentThreadId}"]`);
+        try {
+            const resp = await fetch('/api/inbox/mark-read', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ thread_id: currentThreadId, account_id: currentAccountId })
+            });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+            // Immediate visual feedback (bold → normal, remove badge, flash)
+            if (item) {
+                item.classList.remove('unread');
+                const nameEl = item.querySelector('.thread-name');
+                if (nameEl) nameEl.style.fontWeight = '400';
+                const badge = item.querySelector('.thread-unread-badge');
+                if (badge) badge.remove();
+                // Flash effect
+                item.style.transition = 'background-color 0.3s ease';
+                item.style.backgroundColor = '#dcfce7';
+                setTimeout(() => { item.style.backgroundColor = ''; }, 600);
+            }
+            loadThreads();
+            loadAccountStats(); // Update unread count on tabs
+        } catch (e) {
+            console.error('Mark read failed:', e);
+            alert('Gagal tandai dibaca: ' + e.message);
+        }
+    }
+
+    // ===== Send Reply =====
+    async function sendReply() {
+        const input = document.getElementById('replyInput');
+        const btn = document.getElementById('sendReplyBtn');
+        const content = input?.value.trim();
+        if (!content || !currentThreadId || !currentAccountId) return;
+
+        input.disabled = true;
+        input.placeholder = 'Mengirim...';
+        btn.disabled = true;
+        // Show spinner
+        btn.querySelector('.reply-icon').classList.add('hidden');
+        btn.querySelector('.reply-spinner').classList.remove('hidden');
+
+        try {
+            const resp = await fetch('/api/inbox/reply', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ thread_id: currentThreadId, account_id: currentAccountId, content })
+            });
+            const data = await resp.json();
+            if (!data.success) throw new Error(data.detail || 'Failed to send reply');
+
+            // Optimistic UI update with outgoing message
+            const container = document.getElementById('messageList');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', hour12: false});
+            
+            // Find or create today's group
+            const todayLabel = 'Hari Ini';
+            let todayGroup = container.querySelector('.message-group');
+            if (!todayGroup || !todayGroup.querySelector('.message-group-date').textContent.includes('Hari Ini')) {
+                // Create new group
+                const groupHtml = `
+                    <div class="message-group">
+                        <div class="message-group-header">
+                            <span class="message-group-date">Hari Ini</span>
+                        </div>
+                        <div class="msg-bubble-wrap outgoing">
+                            <div class="msg-bubble outgoing">
+                                <div class="msg-content">${escapeHtml(content)}</div>
+                                <div class="msg-meta">
+                                    <span class="msg-time">${now.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', hour12: false})}</span>
+                                    <span class="msg-status sent" title="Terkirim">
+                                        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', groupHtml);
+            } else {
+                // Append to existing today group
+                const lastGroup = container.lastElementChild;
+                const bubbleHtml = `
+                    <div class="msg-bubble-wrap outgoing">
+                        <div class="msg-bubble outgoing">
+                            <div class="msg-content">${escapeHtml(content)}</div>
+                            <div class="msg-meta">
+                                <span class="msg-time">${now.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', hour12: false})}</span>
+                                <span class="msg-status sent" title="Terkirim">
+                                    <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                if (lastGroup) lastGroup.insertAdjacentHTML('beforeend', bubbleHtml);
+            }
+
+            container.scrollTop = container.scrollHeight;
+            input.value = '';
+            loadThreads();
+        } catch (e) {
+            console.error('Send reply failed:', e);
+            alert('Gagal mengirim balasan: ' + e.message);
+        } finally {
+            input.disabled = false;
+            input.placeholder = 'Balas pesan...';
+            btn.disabled = !input.value.trim();
+            // Hide spinner, restore icon
+            btn.querySelector('.reply-icon').classList.remove('hidden');
+            btn.querySelector('.reply-spinner').classList.add('hidden');
+        }
+    }
+
+    function handleReplyKey(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendReply();
+        }
+    }
+
+    // ===== Open in Messenger =====
+    function openInMessenger() {
+        if (currentThreadId) {
+            window.open(`https://www.facebook.com/messages/t/${currentThreadId}/`, '_blank');
+        }
+    }
+
+    async function openFbThread() {
+        if (!currentThreadId || !currentAccountId) return;
+        
+        const btn = document.getElementById('openFbBtn');
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<svg class="animate-spin w-4 h-4 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`/api/inbox/open-fb?thread_id=${encodeURIComponent(currentThreadId)}&account_id=${currentAccountId}`, {
+                method: 'POST'
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.detail || 'Gagal membuka Facebook');
+            }
+            showNotification('Browser telah dibuka', 'success');
+        } catch (error) {
+            console.error(error);
+            showNotification(error.message, 'error');
+        } finally {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        }
+    }
+    
+    // ===== Open Listing in New Tab =====
+    function openListingInNewTab() {
+        const listingCard = document.getElementById('threadListingCard');
+        const fbListingId = listingCard?.dataset.fbListingId || document.getElementById('threadListing')?.dataset.fbListingId;
+        if (fbListingId) {
+            window.open(`https://www.facebook.com/marketplace/item/${fbListingId}/`, '_blank');
+        }
+    }
+
+    // ===== Sync Inbox (Lightweight - metadata only) =====
+    function startInboxSync() {
+        if (!currentAccountId) {
+            alert('Silakan pilih akun terlebih dahulu!');
+            return;
+        }
+        const acc = accountsData.find(a => a.account_id === currentAccountId);
+        if (!acc?.is_logged_in) {
+            alert('Akun ini tidak login. Silakan login terlebih dahulu di halaman Profil Akun.');
+            return;
+        }
+
+        const modal = document.getElementById('scrapeModal');
+        const topProgress = document.getElementById('scrapeTopProgress');
+        const fill = document.getElementById('scrapeProgressFill');
+        const statusText = document.getElementById('scrapeModalStatus');
+        const desc = document.getElementById('scrapeModalDesc');
+        const title = document.getElementById('scrapeModalTitle');
+        const detail = document.getElementById('scrapeModalDetail');
+        const retryBtn = document.getElementById('scrapeRetryBtn');
+
+        modal.classList.remove('hidden');
+        topProgress.classList.add('active');
+        fill.style.width = '0%';
+        statusText.textContent = '0%';
+        desc.textContent = 'Memulai sync inbox (ringan)...';
+        detail.textContent = 'Menyiapkan browser...';
+        title.textContent = `Sync: ${acc.account_name}`;
+        retryBtn.classList.add('hidden');
+
+        const syncBtn = document.getElementById('syncInboxBtn');
+        const scrapeBtn = document.getElementById('scrapeInboxBtn');
+        
+        // Disable both buttons during sync
+        if (syncBtn) syncBtn.disabled = true;
+        if (scrapeBtn) scrapeBtn.disabled = true;
+
+        // Cleanup previous listener
+        if (inboxCleanup) inboxCleanup();
+
+        const syncChannel = `inbox_sync_${currentAccountId}`;
+        inboxCleanup = wsClient.on(`event:${syncChannel}`, (data) => {
+          if (data.status === 'heartbeat') return;
+
+          fill.style.width = data.progress + '%';
+          topProgress.style.transform = `scaleX(${data.progress / 100})`;
+          statusText.textContent = data.progress + '%';
+
+          if (data.message) desc.textContent = data.message;
+
+          if (data.status === 'complete' || data.status === 'error') {
+            inboxCleanup();
+            inboxCleanup = null;
+            topProgress.classList.remove('active');
+
+            // Re-enable both buttons
+            const scrapeBtn = document.getElementById('scrapeInboxBtn');
+            if (syncBtn) syncBtn.disabled = false;
+            if (scrapeBtn) {
+              scrapeBtn.classList.remove('scrape-btn-loading');
+              scrapeBtn.disabled = false;
+            }
+
+            if (data.status === 'complete') {
+              desc.textContent = data.message || 'Sync selesai!';
+              detail.textContent = 'Thread metadata telah diperbarui';
+              statusText.textContent = '100%';
+              fill.style.width = '100%';
+              addLogLine('success', data.message || 'Sync selesai');
+              loadAccountStats();
+              loadThreads();
+              scrapeModalTimeout = setTimeout(() => closeScrapeModal(), 3000);
+            } else {
+              desc.textContent = 'Error: ' + (data.message || 'Unknown error');
+              detail.textContent = 'Klik "Coba Lagi" untuk mengulang';
+              title.textContent = 'Sync Gagal';
+              statusText.textContent = 'Error';
+              retryBtn.classList.remove('hidden');
+              addLogLine('error', data.message || 'Sync gagal');
+            }
+          }
+        });
+
+        wsClient.subscribe(syncChannel);
+
+        addLogLine('info', `Memulai sync inbox untuk ${acc.account_name}...`);
+        fetch(`/api/inbox/sync?account_id=${currentAccountId}`);
+    }
+
+    // ===== Scrape Inbox =====
+    function startInboxScrape() {
+        if (!currentAccountId) {
+            alert('Silakan pilih akun terlebih dahulu!');
+            return;
+        }
+        const acc = accountsData.find(a => a.account_id === currentAccountId);
+        if (!acc?.is_logged_in) {
+            alert('Akun ini tidak login. Silakan login terlebih dahulu di halaman Profil Akun.');
+            return;
+        }
+
+        const modal = document.getElementById('scrapeModal');
+        const topProgress = document.getElementById('scrapeTopProgress');
+        const fill = document.getElementById('scrapeProgressFill');
+        const statusText = document.getElementById('scrapeModalStatus');
+        const desc = document.getElementById('scrapeModalDesc');
+        const title = document.getElementById('scrapeModalTitle');
+        const detail = document.getElementById('scrapeModalDetail');
+        const retryBtn = document.getElementById('scrapeRetryBtn');
+        
+        modal.classList.remove('hidden');
+        topProgress.classList.add('active');
+        fill.style.width = '0%';
+        statusText.textContent = '0%';
+        desc.textContent = 'Memulai proses scraping...';
+        detail.textContent = 'Menyiapkan browser...';
+        title.textContent = `Scraping: ${acc.account_name}`;
+        retryBtn.classList.add('hidden');
+
+        const syncBtn = document.getElementById('syncInboxBtn');
+        const scrapeBtn = document.getElementById('scrapeInboxBtn');
+        
+        // Disable both buttons during scrape
+        if (syncBtn) syncBtn.disabled = true;
+        if (scrapeBtn) {
+            scrapeBtn.classList.add('scrape-btn-loading');
+            scrapeBtn.disabled = true;
+        }
+
+        // Cleanup previous listener
+        if (inboxCleanup) inboxCleanup();
+
+        // WebSocket progress (no SSE!)
+        inboxCleanup = wsClient.on(`event:inbox_scrape_${currentAccountId}`, (data) => {
+          if (data.status === 'heartbeat') return;
+
+          fill.style.width = data.progress + '%';
+          topProgress.style.transform = `scaleX(${data.progress / 100})`;
+          statusText.textContent = data.progress + '%';
+
+          if (data.message) desc.textContent = data.message;
+          if (data.current_account_progress) {
+            detail.textContent = `${data.current_account_progress.status}: ${data.current_account_progress.message} (${data.current_account_progress.progress}%)`;
+          }
+
+          if (data.status === 'complete' || data.status === 'error') {
+            inboxCleanup();
+            inboxCleanup = null;
+            topProgress.classList.remove('active');
+
+            // Re-enable both buttons
+            const syncBtn = document.getElementById('syncInboxBtn');
+            if (syncBtn) syncBtn.disabled = false;
+            if (scrapeBtn) {
+              scrapeBtn.classList.remove('scrape-btn-loading');
+              scrapeBtn.disabled = false;
+            }
+
+            if (data.status === 'complete') {
+              desc.textContent = data.message || 'Scraping selesai!';
+              detail.textContent = 'Semua percakapan telah dimuat';
+              statusText.textContent = '100%';
+              fill.style.width = '100%';
+              addLogLine('success', data.message || 'Scraping selesai');
+              loadAccountStats();
+              loadThreads();
+              scrapeModalTimeout = setTimeout(() => closeScrapeModal(), 3000);
+            } else {
+              desc.textContent = 'Error: ' + (data.message || 'Unknown error');
+              detail.textContent = 'Klik "Coba Lagi" untuk mengulang';
+              title.textContent = 'Scraping Gagal';
+              statusText.textContent = 'Error';
+              retryBtn.classList.remove('hidden');
+              addLogLine('error', data.message || 'Scraping gagal');
+            }
+          }
+        });
+
+        wsClient.subscribe(`inbox_scrape_${currentAccountId}`);
+
+        addLogLine('info', `Memulai scrape inbox untuk ${acc.account_name}...`);
+        fetch(`/api/inbox/scrape?account_id=${currentAccountId}`);
+    }
+
+    function closeScrapeModal() {
+        if (scrapeModalTimeout) { clearTimeout(scrapeModalTimeout); scrapeModalTimeout = null; }
+        document.getElementById('scrapeModal').classList.add('hidden');
+        document.getElementById('scrapeTopProgress').classList.add('hidden');
+    }
+
+    function retryScrape() {
+        closeScrapeModal();
+        startInboxScrape();
+    }
+
+    // ===== Filter & Search =====
+    function filterThreads(query) {
+        const q = query.toLowerCase();
+        document.querySelectorAll('.thread-item').forEach(item => {
+            const title = item.querySelector('.thread-name, .thread-title')?.textContent.toLowerCase() || '';
+            const preview = item.querySelector('.thread-last-msg')?.textContent.toLowerCase() || '';
+            const account = item.querySelector('.badge-account')?.textContent.toLowerCase() || '';
+            const show = title.includes(q) || preview.includes(q) || account.includes(q);
+            item.style.display = show ? '' : 'none';
+        });
+    }
+
+    // ===== Logs Panel =====
+    function toggleLogsPanel() {
+        const panel = document.getElementById('logsPanel');
+        panel.classList.toggle('hidden');
+    }
+
+    function clearLogs() {
+        document.getElementById('logsBody').innerHTML = '';
+    }
+
+    function addLogLine(level, message) {
+        const body = document.getElementById('logsBody');
+        const time = new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+        const line = document.createElement('div');
+        line.className = `log-line ${level}`;
+        line.innerHTML = `<span class="time">[${time}]</span>${escapeHtml(message)}`;
+        body.appendChild(line);
+        body.scrollTop = body.scrollHeight;
+    }
+
+    // ===== Thread Menu =====
+    function showThreadMenu(event, threadId, accountId) {
+        // Remove any existing menu
+        hideThreadMenu();
+        
+        const item = event.target.closest('.thread-item');
+        if (!item) return;
+        
+        const rect = item.getBoundingClientRect();
+        
+        const menu = document.createElement('div');
+        menu.className = 'thread-more-menu';
+        menu.id = 'activeThreadMenu';
+        menu.innerHTML = `
+            <button onclick="hideThreadMenu(); openInMessenger();">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                Buka di Messenger
+            </button>
+            <button onclick="hideThreadMenu(); markThreadRead();">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                Tandai Dibaca
+            </button>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button class="danger" onclick="hideThreadMenu();">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                Hapus Thread
+            </button>
+        `;
+        
+        // Position menu near the button
+        const btnRect = event.currentTarget.getBoundingClientRect();
+        menu.style.top = (btnRect.bottom + 4) + 'px';
+        menu.style.right = '8px';
+        
+        // Store thread data on menu
+        menu.dataset.threadId = threadId;
+        menu.dataset.accountId = accountId;
+        
+        item.appendChild(menu);
+        
+        // Close on click outside
+        setTimeout(() => {
+            document.addEventListener('click', hideThreadMenu, { once: true });
+        }, 10);
+    }
+    
+    function hideThreadMenu() {
+        const existing = document.getElementById('activeThreadMenu');
+        if (existing) existing.remove();
+    }
+    
+    // ===== Filter by Status (Semua / Belum Dibaca) =====
+    function filterByStatus(status) {
+        currentFilter = status;
+        
+        // Update active tab
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            const isActive = tab.dataset.filter === status;
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', isActive);
+        });
+        
+        // Filter thread items
+        applyFilterToThreads(status);
+        
+        // Update unread badge visibility
+        updateUnreadBadge();
+    }
+    
+    function applyFilterToThreads(status) {
+        document.querySelectorAll('.thread-item').forEach(item => {
+            if (status === 'all') {
+                item.style.display = '';
+            } else if (status === 'unread') {
+                const isUnread = item.classList.contains('unread');
+                item.style.display = isUnread ? '' : 'none';
+            }
+        });
+    }
+    
+    function updateUnreadBadge() {
+        const unreadBadge = document.getElementById('unreadBadge');
+        if (unreadBadge) {
+            const unreadCount = document.querySelectorAll('.thread-item.unread').length;
+            if (unreadCount > 0) {
+                unreadBadge.textContent = unreadCount;
+                unreadBadge.classList.remove('hidden');
+            } else {
+                unreadBadge.classList.add('hidden');
+            }
+        }
+    }
+    
+    // ===== Utils =====
+    function escapeHtml(text) {
+        if (text === null || text === undefined) return '';
+        const div = document.createElement('div');
+        div.textContent = String(text);
+        return div.innerHTML;
+    }
+
+    function formatTime(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        const now = new Date();
+        const diff = now - d;
+        const absDiff = Math.abs(diff);
+        if (absDiff < 60000) return 'baru saja';
+        if (absDiff < 3600000) return `${Math.floor(absDiff/60000)} mnt`;
+        if (absDiff < 86400000) return `${Math.floor(absDiff/3600000)} jam`;
+        if (absDiff < 604800000) return `${Math.floor(absDiff/86400000)} hari`;
+        if (absDiff < 2592000000) return `${Math.floor(absDiff/604800000)} mggu`;
+        if (absDiff < 31536000000) return `${Math.floor(absDiff/2592000000)} bln`;
+        return d.toLocaleDateString('id-ID', {day: '2-digit', month: 'short'});
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeScrapeModal();
+            document.getElementById('logsPanel')?.classList.add('hidden');
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
+            e.preventDefault();
+            toggleLogsPanel();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+            e.preventDefault();
+            if (currentAccountId) loadThreads();
+        }
+    });
+</script>
+{% endblock %}

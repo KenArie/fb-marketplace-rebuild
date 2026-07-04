@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% set active = 'accounts' %}
+{% block title %}Profil Akun - FB Marketplace Manager{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-6">
+  <!-- Header & Add Button -->
+  <div class="flex justify-between items-center">
+    <div>
+      <h2 class="text-xl font-bold">Profil Akun</h2>
+      <p class="text-slate-500 text-sm">Kelola multi-akun FB dengan CloakBrowser profiles</p>
+    </div>
+    <button 
+      hx-get="/api/accounts/new-modal"
+      hx-target="#modal-container"
+      hx-swap="innerHTML"
+      class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 flex items-center gap-2"
+    >
+      <span>+</span> Tambah Akun Baru
+    </button>
+  </div>
+
+  <!-- Accounts Grid -->
+  <div id="accounts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% if accounts %}
+      {% for account in accounts %}
+        {% include "components/account_card.html" %}
+      {% endfor %}
+    {% else %}
+      <div class="col-span-full bg-white rounded-xl border border-slate-200 p-12 text-center">
+        <div class="text-4xl mb-3">👤</div>
+        <h3 class="text-lg font-medium text-slate-700">Belum ada akun</h3>
+        <p class="text-slate-400 mt-1">Tambahkan akun FB pertama Anda untuk memulai</p>
+        <button 
+          hx-get="/api/accounts/new-modal"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg text-sm hover:bg-blue-700"
+        >
+          Tambah Akun Pertama
+        </button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal Container -->
+<div id="modal-container"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // HTMX event listeners for modals
+  document.body.addEventListener('htmx:afterSwap', function(evt) {
+    if (evt.detail.target.id === 'modal-container') {
+      // Focus first input in modal
+      const firstInput = evt.detail.target.querySelector('input, select, textarea');
+      if (firstInput) firstInput.focus();
+    }
+  });
+
+  // Close modal on backdrop click
+  document.body.addEventListener('click', function(evt) {
+    if (evt.target.classList.contains('modal-backdrop')) {
+      closeModal();
+    }
+  });
+
+  function closeModal() {
+    const modal = document.getElementById('modal-container');
+    if (modal) {
+      modal.innerHTML = '';
+    }
+  }
+
+  // Keyboard escape to close modal
+  document.addEventListener('keydown', function(evt) {
+    if (evt.key === 'Escape') {
+      closeModal();
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+<!-- AI Settings Modal -->
+<div class="modal-overlay" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal" style="max-width:600px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Pengaturan AI</h3>
+            <button onclick="closeSettingsModal()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-muted)">&times;</button>
+        </div>
+        <form id="settingsForm" onsubmit="saveSettings(event)">
+            <div class="form-group">
+                <label class="form-label">AI Provider</label>
+                <select class="form-select" name="provider" id="aiProvider">
+                    <option value="openrouter">OpenRouter (Recommended)</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="ollama">Ollama (Local)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Model</label>
+                <input type="text" class="form-input" name="model" id="aiModel" placeholder="anthropic/claude-3.5-sonnet">
+                <div class="form-help">Contoh: openai/gpt-4o, anthropic/claude-3.5-sonnet, llama3.1:70b</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">API Key</label>
+                <input type="password" class="form-input" name="api_key" id="aiApiKey" placeholder="sk-... atau or-...">
+                <div class="form-help">Kosongkan jika tidak ingin mengubah. Dapatkan di <a href="https://openrouter.ai/keys" target="_blank">OpenRouter</a></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Base URL</label>
+                <input type="text" class="form-input" name="base_url" id="aiBaseUrl" placeholder="https://openrouter.ai/api/v1">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Temperature</label>
+                    <input type="number" class="form-input" name="temperature" id="aiTemperature" value="0.7" min="0" max="2" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Max Tokens</label>
+                    <input type="number" class="form-input" name="max_tokens" id="aiMaxTokens" value="2048" min="100" max="8192">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Timeout (detik)</label>
+                <input type="number" class="form-input" name="timeout" id="aiTimeout" value="60" min="10" max="300">
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input type="checkbox" name="enabled" id="aiEnabled" checked>
+                <label for="aiEnabled" class="form-label" style="margin:0;">Aktifkan AI Tools</label>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeSettingsModal()">Batal</button>
+                <button type="button" class="btn btn-danger" onclick="testConnection()" id="testBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                    </svg>
+                    Test Connection
+                </button>
+                <button type="submit" class="btn btn-primary">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Ensure modal functions are globally available
+    window.openSettingsModal = openSettingsModal;
+    window.closeSettingsModal = closeSettingsModal;
+    window.saveSettings = saveSettings;
+    window.testConnection = testConnection;
+</script>

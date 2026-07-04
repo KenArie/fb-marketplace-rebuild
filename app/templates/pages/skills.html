@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% set active = 'skills' %}
+{% block breadcrumb %}Skill Editor{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto">
+  <div class="flex items-center justify-between mb-6">
+    <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Skill Editor <span class="text-sm font-normal text-purple-600 bg-purple-100 px-2 py-1 rounded ml-2">Beta</span></h2>
+    <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-sm" onclick="showToast('Berhasil menyimpan konfigurasi skill', 'success')">Simpan Perubahan</button>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Sidebar / Skill List -->
+    <div class="col-span-1 bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      <div class="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+        <h3 class="font-semibold text-slate-700">Micro-Skills</h3>
+        <button onclick="loadSkills()" class="text-xs text-blue-600 hover:underline">Refresh</button>
+      </div>
+      <ul id="skill-list-container" class="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+        <li class="p-4 text-center text-slate-500 text-sm">Memuat skills...</li>
+      </ul>
+      <div class="p-3 border-t border-slate-100 bg-slate-50">
+        <button onclick="createNewSkill()" class="w-full py-2 border border-dashed border-slate-300 rounded text-slate-500 hover:text-slate-700 hover:border-slate-400 text-sm font-medium transition-colors">+ Tambah Skill Baru</button>
+      </div>
+    </div>
+
+    <!-- Main Editor Area -->
+    <div class="col-span-1 md:col-span-2 space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm relative overflow-hidden" id="editor-container">
+        <!-- Decoration -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-gradient-to-br from-purple-100 to-transparent rounded-full opacity-50 blur-xl"></div>
+        
+        <input type="hidden" id="skill-id" value="">
+        <input type="hidden" id="skill-is-custom" value="1">
+        
+        <div class="mb-4 relative z-10 flex justify-between items-end">
+          <div class="flex-1 mr-4">
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Skill <span class="text-red-500">*</span></label>
+            <input type="text" id="skill-name" placeholder="Contoh: Generate Title" class="w-full border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:border-purple-500 focus:ring focus:ring-purple-200 transition-all outline-none" />
+          </div>
+          <button id="btn-delete-skill" onclick="deleteSkill()" class="hidden bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors border border-red-200">Hapus</button>
+        </div>
+
+        <div class="mb-4 relative z-10">
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Deskripsi Singkat</label>
+          <input type="text" id="skill-desc" placeholder="Penjelasan singkat fungsi skill ini..." class="w-full border border-slate-200 rounded-lg p-2 text-sm text-slate-800 focus:border-purple-500 focus:ring focus:ring-purple-200 transition-all outline-none" />
+        </div>
+
+        <div class="mb-4 relative z-10">
+          <label class="block text-sm font-semibold text-slate-700 mb-1">System Prompt <span class="text-red-500">*</span></label>
+          <p class="text-xs text-slate-500 mb-2">Instruksi dasar yang diberikan kepada LLM saat memanggil skill ini.</p>
+          <textarea id="skill-prompt" rows="6" class="w-full border border-slate-200 rounded-lg p-3 text-sm font-mono text-slate-800 focus:border-purple-500 focus:ring focus:ring-purple-200 transition-all outline-none" placeholder="You are an expert..."></textarea>
+        </div>
+
+        <div class="mb-4 relative z-10">
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Parameter (pisahkan dengan koma)</label>
+          <input type="text" id="skill-params" placeholder="Contoh: product_name, category, price" class="w-full border border-slate-200 rounded-lg p-2 text-sm text-slate-800 focus:border-purple-500 focus:ring focus:ring-purple-200 transition-all outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 relative z-10">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Max Tokens</label>
+            <input type="number" id="skill-max-tokens" value="150" class="w-full border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:border-purple-500 focus:ring focus:ring-purple-200 transition-all outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Temperature</label>
+            <input type="number" id="skill-temperature" step="0.1" value="0.7" class="w-full border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:border-purple-500 focus:ring focus:ring-purple-200 transition-all outline-none" />
+          </div>
+        </div>
+      </div>
+      
+      <!-- Testing Area -->
+      <div class="bg-slate-50 rounded-xl border border-slate-200 p-6 shadow-inner">
+        <h3 class="font-semibold text-slate-700 mb-3 flex items-center gap-2">🧪 Test Skill</h3>
+        <div class="flex gap-2 mb-3">
+          <input type="text" id="test-context" placeholder="Masukkan konteks pengujian (contoh: Sepatu Nike Air Max)" class="flex-1 border border-slate-300 rounded-lg p-2 text-sm focus:border-purple-500 focus:ring focus:ring-purple-200 transition-all outline-none" />
+          <button id="btn-test-skill" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm" onclick="testSkill()">Test Run</button>
+        </div>
+        <div id="test-result" class="hidden w-full bg-white border border-slate-200 rounded-lg p-3 text-sm font-mono whitespace-pre-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% block scripts %}
+<script>
+  let allSkills = [];
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadSkills();
+  });
+
+  async function loadSkills() {
+    try {
+      const btn = document.querySelector('button[onclick="loadSkills()"]');
+      if (btn) btn.innerHTML = 'Memuat...';
+
+      // Load custom skills
+      const resp = await fetch('/api/ai/skills/custom');
+      const customSkills = await resp.json();
+      allSkills = customSkills;
+
+      renderSkillList();
+      
+      if (allSkills.length > 0) {
+        selectSkill(allSkills[0].id);
+      } else {
+        createNewSkill();
+      }
+
+      if (btn) btn.innerHTML = 'Refresh';
+    } catch (e) {
+      console.error(e);
+      showToast('Gagal memuat skills', 'error');
+    }
+  }
+
+  function renderSkillList() {
+    const container = document.getElementById('skill-list-container');
+    if (allSkills.length === 0) {
+      container.innerHTML = '<li class="p-4 text-center text-slate-500 text-sm">Belum ada custom skill</li>';
+      return;
+    }
+    
+    container.innerHTML = allSkills.map(s => `
+      <li class="p-3 cursor-pointer transition-colors border-l-4 skill-list-item" data-id="${s.id}" onclick="selectSkill('${s.id}')">
+        <div class="font-medium text-sm skill-title">${s.name}</div>
+        <div class="text-xs text-slate-500 truncate">${s.description || 'Tidak ada deskripsi'}</div>
+      </li>
+    `).join('');
+  }
+
+  function selectSkill(id) {
+    const skill = allSkills.find(s => s.id === id);
+    if (!skill) return;
+
+    // Update UI active state
+    document.querySelectorAll('.skill-list-item').forEach(el => {
+      if (el.dataset.id === id) {
+        el.classList.add('bg-purple-50', 'border-purple-500');
+        el.classList.remove('hover:bg-slate-50', 'border-transparent');
+        el.querySelector('.skill-title').classList.add('text-purple-700');
+        el.querySelector('.skill-title').classList.remove('text-slate-700');
+      } else {
+        el.classList.remove('bg-purple-50', 'border-purple-500');
+        el.classList.add('hover:bg-slate-50', 'border-transparent');
+        el.querySelector('.skill-title').classList.remove('text-purple-700');
+        el.querySelector('.skill-title').classList.add('text-slate-700');
+      }
+    });
+
+    // Populate form
+    document.getElementById('skill-id').value = skill.id;
+    document.getElementById('skill-is-custom').value = skill.is_custom !== undefined ? skill.is_custom : 1;
+    document.getElementById('skill-name').value = skill.name;
+    document.getElementById('skill-desc').value = skill.description || '';
+    document.getElementById('skill-prompt').value = skill.system_prompt || '';
+    document.getElementById('skill-params').value = (skill.params || []).join(', ');
+    document.getElementById('skill-max-tokens').value = skill.max_tokens || 150;
+    document.getElementById('skill-temperature').value = skill.temperature || 0.7;
+
+    document.getElementById('btn-delete-skill').classList.remove('hidden');
+    document.getElementById('test-result').classList.add('hidden');
+    document.getElementById('test-context').value = '';
+  }
+
+  function createNewSkill() {
+    const newId = 'custom_' + Date.now();
+    document.getElementById('skill-id').value = newId;
+    document.getElementById('skill-is-custom').value = 1;
+    document.getElementById('skill-name').value = '';
+    document.getElementById('skill-desc').value = '';
+    document.getElementById('skill-prompt').value = '';
+    document.getElementById('skill-params').value = '';
+    document.getElementById('skill-max-tokens').value = 150;
+    document.getElementById('skill-temperature').value = 0.7;
+
+    document.querySelectorAll('.skill-list-item').forEach(el => {
+      el.classList.remove('bg-purple-50', 'border-purple-500');
+      el.classList.add('hover:bg-slate-50', 'border-transparent');
+      el.querySelector('.skill-title').classList.remove('text-purple-700');
+      el.querySelector('.skill-title').classList.add('text-slate-700');
+    });
+
+    document.getElementById('btn-delete-skill').classList.add('hidden');
+    document.getElementById('test-result').classList.add('hidden');
+    document.getElementById('skill-name').focus();
+  }
+
+  async function saveSkill() {
+    const id = document.getElementById('skill-id').value;
+    const name = document.getElementById('skill-name').value;
+    const system_prompt = document.getElementById('skill-prompt').value;
+
+    if (!name || !system_prompt) {
+      showToast('Nama dan System Prompt wajib diisi!', 'error');
+      return;
+    }
+
+    const payload = {
+      id: id,
+      name: name,
+      description: document.getElementById('skill-desc').value,
+      system_prompt: system_prompt,
+      max_tokens: parseInt(document.getElementById('skill-max-tokens').value) || 150,
+      temperature: parseFloat(document.getElementById('skill-temperature').value) || 0.7,
+      params: document.getElementById('skill-params').value.split(',').map(s => s.trim()).filter(Boolean)
+    };
+
+    try {
+      const resp = await fetch('/api/ai/skills/custom', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (data.success) {
+        showToast('Berhasil menyimpan konfigurasi skill', 'success');
+        await loadSkills();
+        selectSkill(id);
+      } else {
+        showToast(data.detail || 'Gagal menyimpan', 'error');
+      }
+    } catch (e) {
+      showToast('Error: ' + e.message, 'error');
+    }
+  }
+
+  // Bind the global save button
+  document.querySelector('button[onclick*="showToast"]').onclick = saveSkill;
+
+  async function deleteSkill() {
+    const id = document.getElementById('skill-id').value;
+    if (!id || !confirm('Yakin ingin menghapus skill ini?')) return;
+
+    try {
+      const resp = await fetch('/api/ai/skills/custom/' + id, { method: 'DELETE' });
+      const data = await resp.json();
+      if (data.success) {
+        showToast('Skill dihapus', 'success');
+        loadSkills();
+      } else {
+        showToast(data.detail || 'Gagal menghapus', 'error');
+      }
+    } catch (e) {
+      showToast('Error: ' + e.message, 'error');
+    }
+  }
+
+  async function testSkill() {
+    const context = document.getElementById('test-context').value;
+    if (!context) {
+      showToast('Masukkan konteks pengujian', 'error');
+      return;
+    }
+
+    const payload = {
+      skill: {
+        id: document.getElementById('skill-id').value,
+        name: document.getElementById('skill-name').value,
+        system_prompt: document.getElementById('skill-prompt').value,
+        max_tokens: parseInt(document.getElementById('skill-max-tokens').value) || 150,
+        temperature: parseFloat(document.getElementById('skill-temperature').value) || 0.7
+      },
+      context: context
+    };
+
+    const btn = document.getElementById('btn-test-skill');
+    btn.innerHTML = 'Menguji...';
+    btn.disabled = true;
+
+    try {
+      const resp = await fetch('/api/ai/skills/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      
+      const resDiv = document.getElementById('test-result');
+      resDiv.classList.remove('hidden');
+      
+      if (data.success) {
+        resDiv.className = 'w-full bg-white border border-green-200 rounded-lg p-3 text-sm font-mono whitespace-pre-wrap mt-3';
+        resDiv.textContent = data.output;
+        showToast('Berhasil menguji skill', 'success');
+      } else {
+        resDiv.className = 'w-full bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm font-mono whitespace-pre-wrap mt-3';
+        resDiv.textContent = data.detail || 'Error';
+      }
+    } catch (e) {
+      showToast('Error: ' + e.message, 'error');
+    } finally {
+      btn.innerHTML = 'Test Run';
+      btn.disabled = false;
+    }
+  }
+
+  function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.style.cssText = `
+          position:fixed; bottom:20px; right:20px; z-index:9999;
+          padding:12px 20px; border-radius:8px; color:white;
+          background:${type === 'error' ? '#ef4444' : (type === 'info' ? '#3b82f6' : '#16a34a')};
+          box-shadow:0 4px 12px rgba(0,0,0,0.2);
+          transition: opacity 0.3s ease;
+      `;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+  }
+</script>
+{% endblock %}

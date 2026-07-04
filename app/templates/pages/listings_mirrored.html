@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+
+{% block title %}Live Listings Mirror | FB Marketplace{% endblock %}
+
+{% block head %}
+<style>
+  body { background-color: #f0f2f5; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; }
+
+  .mp-container {
+    max-width: 1200px; margin: 0 auto; padding: 20px;
+    display: grid; grid-template-columns: 280px 1fr; gap: 20px;
+  }
+  .mp-sidebar {
+    background: #fff; border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1); padding: 16px; height: fit-content;
+  }
+  .mp-sidebar h2 { font-size: 24px; font-weight: 700; color: #050505; margin-bottom: 20px; }
+  .mp-sidebar-item {
+    display: flex; align-items: center; padding: 8px; border-radius: 8px;
+    cursor: pointer; color: #050505; font-weight: 600; font-size: 15px;
+    text-decoration: none; margin-bottom: 4px;
+  }
+  .mp-sidebar-item:hover { background-color: #f2f2f2; }
+  .mp-sidebar-item.active { background-color: #e7f3ff; color: #1877f2; }
+  .mp-sidebar-item svg { margin-right: 12px; width: 24px; height: 24px; fill: currentColor; }
+
+  .mp-content { padding: 0; }
+  .mp-toolbar {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 20px;
+  }
+  .mp-toolbar h1 { font-size: 24px; font-weight: 700; color: #050505; margin: 0 0 6px; }
+  .mp-live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #e7f3ff; color: #1877f2;
+    border-radius: 12px; padding: 3px 10px; font-size: 12px; font-weight: 600;
+  }
+  .mp-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #1877f2; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+
+  .mp-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .mp-btn {
+    background: #1877f2; color: white; border: none; border-radius: 6px;
+    padding: 8px 16px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; font-size: 14px;
+  }
+  .mp-btn:hover { background: #166fe5; }
+  .mp-btn.secondary { background: #e4e6eb; color: #050505; }
+  .mp-btn.secondary:hover { background: #d8dadf; }
+
+  .mp-filter-bar {
+    display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;
+  }
+  .mp-pill {
+    background: #fff; border: 1px solid #ccd0d5; border-radius: 20px;
+    padding: 6px 16px; font-size: 14px; color: #050505; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mp-pill:hover { background: #f2f2f2; }
+  .mp-pill.active { background: #e7f3ff; color: #1877f2; border-color: #1877f2; }
+
+  .mp-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;
+  }
+  .mp-card {
+    background: #fff; border-radius: 8px; border: 1px solid #ced0d4;
+    overflow: hidden; cursor: pointer; transition: transform 0.1s; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .mp-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .mp-card-image { width: 100%; height: 200px; background: #e4e6eb; object-fit: cover; }
+  .mp-card-content { padding: 10px 12px; flex-grow: 1; display: flex; flex-direction: column; }
+  .mp-card-price { font-size: 15px; font-weight: 700; color: #050505; margin-bottom: 3px; }
+  
+  /* Tabs */
+  .mp-tabs { display: flex; border-bottom: 1px solid #ced0d4; margin-bottom: 16px; }
+  .mp-tab { padding: 12px 24px; cursor: pointer; font-weight: 600; color: #65676b; border-bottom: 3px solid transparent; }
+  .mp-tab:hover { background: #f0f2f5; }
+  .mp-tab.active { color: #1877f2; border-bottom-color: #1877f2; }
+
+  /* List View Overrides */
+  .mp-grid.mp-list-view { display: flex; flex-direction: column; gap: 10px; }
+  .mp-grid.mp-list-view .mp-card { flex-direction: row; height: 120px; align-items: stretch; }
+  .mp-grid.mp-list-view .mp-card-image { width: 160px; height: 100%; border-right: 1px solid #ced0d4; }
+  .mp-grid.mp-list-view .mp-card-actions { border-top: none; border-left: 1px solid #f0f2f5; align-content: center; width: 160px; justify-content: center; }
+  .mp-card-title {
+    font-size: 13px; color: #65676b; margin-bottom: 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mp-card-meta {
+    font-size: 12px; color: #65676b;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mp-card-status { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .status-active  { color: #1e8e3e; background: #e7f3e6; }
+  .status-sold    { color: #c73f3f; background: #fce8e8; }
+  .status-pending { color: #b8860b; background: #fff8e1; }
+
+  .mp-card-actions {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    padding: 8px 10px; border-top: 1px solid #f0f2f5;
+  }
+  .mp-action-btn {
+    font-size: 11px; padding: 4px 8px; border-radius: 4px; border: none;
+    cursor: pointer; font-weight: 600; transition: opacity 0.15s;
+  }
+  .mp-action-btn:hover { opacity: 0.8; }
+  .btn-sold    { background: #e7f3e6; color: #1e8e3e; }
+  .btn-pending { background: #fff8e1; color: #b8860b; }
+  .btn-refresh { background: #e7f3ff; color: #1877f2; }
+  .btn-delete  { background: #fce8e8; color: #c73f3f; }
+
+  /* Processing overlay */
+  .mp-card.processing { opacity: 0.5; pointer-events: none; }
+  .mp-card.processing::after {
+    content: '⏳'; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%); font-size: 32px; z-index: 10;
+  }
+
+  /* Status bar at top */
+  .mp-status-bar {
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; border-radius: 8px; padding: 10px 16px;
+    margin-bottom: 16px; border: 1px solid #ced0d4; font-size: 13px;
+  }
+
+  @media (max-width: 768px) {
+    .mp-container { grid-template-columns: 1fr; }
+    .mp-sidebar { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mp-container">
+  <!-- Sidebar -->
+  <div class="mp-sidebar">
+    <h2>Marketplace</h2>
+    <a href="/inbox" class="mp-sidebar-item">
+      <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z"/></svg>
+      Inbox
+    </a>
+    <a href="/listings-mirror" class="mp-sidebar-item active">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg>
+      Live Listings
+    </a>
+    <a href="/listings" class="mp-sidebar-item" style="opacity:0.5; font-size:13px;">
+      <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg>
+      DB Listings (lama)
+    </a>
+  </div>
+
+  <!-- Main Content -->
+  <div class="mp-content">
+    <!-- Header -->
+    <div class="mp-toolbar" style="margin-bottom:0; padding-bottom:0;">
+      <div>
+        <h1>Live Mirror
+          <span class="mp-live-badge"><span class="mp-live-dot"></span> LIVE</span>
+        </h1>
+        <div style="color:#65676b; font-size:13px; margin-top:4px; margin-bottom:12px;">
+          Data langsung dari browser FB — tidak melalui database.
+        </div>
+      </div>
+      <div class="mp-actions">
+        <button class="mp-btn secondary" onclick="refreshMirror()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mp-tabs">
+      <div class="mp-tab active" id="tab-listings" onclick="switchTab('listings')">Listings</div>
+      <div class="mp-tab" id="tab-inbox" onclick="switchTab('inbox')">Inbox</div>
+    </div>
+
+    <!-- Status bar -->
+    <div class="mp-status-bar" id="status-bar">
+      <span id="status-dot" style="width:10px; height:10px; border-radius:50%; background:#ccc; flex-shrink:0;"></span>
+      <span id="status-text">Memilih akun...</span>
+      <span id="listing-count" style="margin-left:auto; font-weight:600;"></span>
+    </div>
+
+    <!-- Filter bar: account selector + status pills + sort + view toggle -->
+    <div class="mp-filter-bar">
+      <select id="account-select" class="mp-pill" style="min-width:180px;" onchange="onAccountChange()">
+        <option value="">— Pilih Akun —</option>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}"
+          {% if acc.status == "running" %}data-running="1"{% endif %}>
+          {{ acc.name }}{% if acc.status == "running" %} ✓{% else %} (offline){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+
+      <button class="mp-pill active" id="pill-all"    onclick="filterStatus('',           this)">Semua</button>
+      <button class="mp-pill"        id="pill-aktif"  onclick="filterStatus('aktif',       this)">Aktif</button>
+      <button class="mp-pill"        id="pill-terjual"onclick="filterStatus('terjual',     this)">Terjual</button>
+      <button class="mp-pill"        id="pill-pending"onclick="filterStatus('menunggu',    this)">Menunggu</button>
+
+      <div style="flex-grow:1;"></div>
+
+      <!-- Sorting -->
+      <select id="sort-select" class="mp-pill" style="background:#f0f2f5;" onchange="applySort()">
+        <option value="default">Urut Default</option>
+        <option value="price_asc">Harga Terendah</option>
+        <option value="price_desc">Harga Tertinggi</option>
+        <option value="title_asc">Judul A-Z</option>
+        <option value="clicks_desc">Klik Terbanyak</option>
+        <option value="leads_desc">Prospek Terbanyak</option>
+      </select>
+
+      <!-- View Toggles -->
+      <div style="display:flex; background:#fff; border:1px solid #ccd0d5; border-radius:20px; overflow:hidden;">
+        <button id="view-grid" onclick="setView('grid')" style="padding:6px 12px; border:none; background:#e7f3ff; color:#1877f2; cursor:pointer;" title="Tampilan Grid">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/></svg>
+        </button>
+        <button id="view-list" onclick="setView('list')" style="padding:6px 12px; border:none; border-left:1px solid #ccd0d5; background:#fff; color:#65676b; cursor:pointer;" title="Tampilan Baris">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h2v2H4V6zm0 5h2v2H4v-2zm0 5h2v2H4v-2zm4-10h12v2H8V6zm0 5h12v2H8v-2zm0 5h12v2H8v-2z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Listings Grid (HTMX-powered) -->
+    <div id="listings-container" class="mp-grid">
+      <div style="grid-column:1/-1; text-align:center; padding:60px; color:#65676b;">
+        Pilih akun untuk melihat listing langsung dari browser FB.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div id="deleteModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5);
+     z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:8px; padding:24px; width:360px; box-shadow:0 4px 24px rgba(0,0,0,0.2);">
+    <h3 style="margin:0 0 12px;">Hapus Listing?</h3>
+    <p id="delete-msg" style="color:#65676b; margin-bottom:20px;"></p>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="mp-btn secondary" onclick="document.getElementById('deleteModal').style.display='none'">Batal</button>
+      <button class="mp-btn" style="background:#c73f3f;" id="delete-confirm-btn" onclick="doDelete()">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentAccountId = null;
+  let currentStatus = '';
+  let currentTab = 'listings';
+  let pendingDelete = null;
+
+  function switchTab(tab) {
+    if (currentTab === tab) return;
+    currentTab = tab;
+    document.querySelectorAll('.mp-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    
+    // Hide filter bar if inbox
+    const filterBar = document.querySelector('.mp-filter-bar');
+    if (tab === 'inbox') {
+      filterBar.style.display = 'none';
+      document.getElementById('listing-count').style.display = 'none';
+    } else {
+      filterBar.style.display = 'flex';
+      document.getElementById('listing-count').style.display = 'inline';
+    }
+    
+    if (currentAccountId) loadData();
+  }
+
+  function onAccountChange() {
+    const sel = document.getElementById('account-select');
+    const id = parseInt(sel.value);
+    if (!id) return;
+    currentAccountId = id;
+    loadData();
+  }
+
+  function filterStatus(status, btn) {
+    currentStatus = status;
+    document.querySelectorAll('.mp-pill[id^="pill-"]').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    if (currentAccountId) loadData();
+  }
+
+  function refreshMirror() {
+    if (!currentAccountId) return;
+    loadData(true);
+  }
+
+  async function loadData(forceRefresh = false) {
+    if (!currentAccountId) return;
+    setStatus('loading', 'Membaca data dari browser FB...');
+    document.getElementById('listing-count').textContent = '';
+    document.getElementById('listings-container').innerHTML =
+      '<div style="grid-column:1/-1; text-align:center; padding:60px; color:#65676b;">' +
+      '<svg width="40" height="40" viewBox="0 0 24 24" fill="#1877f2" style="animation:spin 1s linear infinite;">' +
+      '<path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0020 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 004 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>' +
+      '</svg>' +
+      '<p style="margin-top:12px;">Membaca DOM dari browser...</p></div>';
+
+    // Abort controller with 90s timeout to prevent endless spinning
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+    try {
+      if (currentTab === 'listings') {
+        // ── Listings: single account ──
+        const url = `/api/mirror/listings/fragment?account_id=${currentAccountId}&status=${encodeURIComponent(currentStatus)}${forceRefresh ? '&force_refresh=true' : ''}`;
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(await res.text());
+        const html = await res.text();
+        document.getElementById('listings-container').innerHTML = html;
+
+        const cards = document.querySelectorAll('.mp-card');
+        document.getElementById('listing-count').textContent = `${cards.length} listing`;
+        applySort();
+
+      } else {
+        // ── Inbox: ALL running accounts, with separators ──
+        const allAccOpts = document.querySelectorAll('#account-select option[data-running="1"]');
+        if (allAccOpts.length === 0) {
+          document.getElementById('listings-container').innerHTML =
+            '<div style="grid-column:1/-1; text-align:center; padding:60px; color:#65676b;">Tidak ada akun yang running.</div>';
+          clearTimeout(timeoutId);
+          setStatus('ok', 'Tidak ada akun running');
+          return;
+        }
+
+        let combinedHtml = '';
+        let totalThreads = 0;
+
+        for (const opt of allAccOpts) {
+          const accId = opt.value;
+          const accName = opt.textContent.trim().replace(' ✓', '');
+
+          // Account header separator
+          combinedHtml += `<div style="grid-column:1/-1; padding:12px 16px; background:#e7f3ff; border-radius:8px; margin-bottom:8px; font-weight:700; color:#1877f2; font-size:15px; display:flex; align-items:center; gap:8px;">` +
+            `<svg width="20" height="20" viewBox="0 0 24 24" fill="#1877f2"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>` +
+            `${escapeHtml(accName)}</div>`;
+
+          try {
+            const url = `/api/mirror/inbox/fragment?account_id=${accId}${forceRefresh ? '&force_refresh=true' : ''}`;
+            const res = await fetch(url, { signal: controller.signal });
+            if (!res.ok) {
+              combinedHtml += `<div style="grid-column:1/-1; padding:16px; color:#c73f3f; font-size:13px; margin-bottom:16px;">❌ Gagal memuat inbox untuk ${escapeHtml(accName)}</div>`;
+              continue;
+            }
+            const html = await res.text();
+            combinedHtml += html;
+            // Count threads (each thread has class mp-card)
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+            totalThreads += temp.querySelectorAll('.mp-card, [id^="thread-"]').length;
+          } catch (e) {
+            if (e.name === 'AbortError') throw e;
+            combinedHtml += `<div style="grid-column:1/-1; padding:16px; color:#c73f3f; font-size:13px; margin-bottom:16px;">❌ Error: ${escapeHtml(e.message)}</div>`;
+          }
+
+          // Spacing between accounts
+          combinedHtml += '<div style="grid-column:1/-1; height:16px;"></div>';
+        }
+
+        clearTimeout(timeoutId);
+        document.getElementById('listings-container').innerHTML = combinedHtml;
+        document.getElementById('listing-count').textContent = `${totalThreads} percakapan`;
+      }
+
+      setStatus('ok', 'Data live dari browser FB');
+    } catch (e) {
+      clearTimeout(timeoutId);
+      if (e.name === 'AbortError') {
+        setStatus('error', 'Timeout: proses terlalu lama (>90 detik)');
+        document.getElementById('listings-container').innerHTML =
+          '<div style="grid-column:1/-1; text-align:center; padding:60px; color:#c73f3f;">' +
+          '<p>⏱️ Timeout — proses melebihi 90 detik.</p>' +
+          '<p style="font-size:12px; color:#65676b;">Coba klik Refresh lagi. Pastikan browser akun sudah login ke FB.</p>' +
+          '</div>';
+      } else {
+        setStatus('error', 'Gagal membaca data: ' + e.message);
+        document.getElementById('listings-container').innerHTML =
+          '<div style="grid-column:1/-1; text-align:center; padding:60px; color:#c73f3f;">' +
+          '<p>❌ Error: ' + escapeHtml(e.message) + '</p>' +
+          '<p style="font-size:12px; color:#65676b;">Pastikan browser akun sudah running dan login ke FB.</p>' +
+          '</div>';
+      }
+    }
+  }
+
+  function setStatus(state, msg) {
+    const dot = document.getElementById('status-dot');
+    const txt = document.getElementById('status-text');
+    txt.textContent = msg;
+    if (state === 'ok')      dot.style.background = '#1e8e3e';
+    else if (state === 'error') dot.style.background = '#c73f3f';
+    else                     dot.style.background = '#f0a500';
+  }
+
+  async function mirrorAction(action, fbId, accountId, title) {
+    const card = document.getElementById('card-' + fbId);
+    if (card) card.classList.add('processing');
+
+    try {
+      const res = await fetch('/api/mirror/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account_id: accountId, action, fb_listing_id: fbId, listing_title: title })
+      });
+      const data = await res.json();
+      if (data.success) {
+        // Reload the grid to reflect new state
+        await loadData(true);
+        if (!data.verified) {
+          console.warn('Action success but not yet verified in DOM:', data);
+        }
+      } else {
+        alert('Gagal: ' + (data.error || 'Unknown error'));
+        if (card) card.classList.remove('processing');
+      }
+    } catch (e) {
+      alert('Error: ' + e.message);
+      if (card) card.classList.remove('processing');
+    }
+  }
+
+  function confirmMirrorDelete(fbId, accountId, title) {
+    pendingDelete = { fbId, accountId, title };
+    document.getElementById('delete-msg').textContent = `Hapus "${title}"? Aksi ini tidak dapat dibatalkan.`;
+    document.getElementById('deleteModal').style.display = 'flex';
+  }
+
+  function doDelete() {
+    if (!pendingDelete) return;
+    document.getElementById('deleteModal').style.display = 'none';
+    mirrorAction('delete', pendingDelete.fbId, pendingDelete.accountId, pendingDelete.title);
+    pendingDelete = null;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // Auto-select first running account
+  window.addEventListener('DOMContentLoaded', () => {
+    const opts = document.querySelectorAll('#account-select option[data-running="1"]');
+    if (opts.length > 0) {
+      document.getElementById('account-select').value = opts[0].value;
+      onAccountChange();
+    }
+  });
+
+  // --- Dropdown Management ---
+  function toggleMirrorDropdown(fbId) {
+    const el = document.getElementById('dropdown-' + fbId);
+    if (!el) return;
+    const isVisible = el.style.display === 'block';
+    
+    // Close all other open dropdowns first
+    document.querySelectorAll('.mp-dropdown-menu').forEach(d => d.style.display = 'none');
+    
+    if (!isVisible) {
+      el.style.display = 'block';
+    }
+  }
+
+  // Close dropdowns if clicked outside
+  window.addEventListener('click', function(e) {
+    if (!e.target.closest('.mp-card-actions')) {
+      document.querySelectorAll('.mp-dropdown-menu').forEach(d => d.style.display = 'none');
+    }
+  });
+
+  // --- Sorting & Views ---
+  function parsePrice(str) {
+    const digits = str.replace(/[^0-9]/g, '');
+    return digits ? parseInt(digits) : 0;
+  }
+  
+  function parseNumber(el, selector) {
+      const text = el.querySelector(selector)?.textContent || '';
+      const digits = text.replace(/[^0-9]/g, '');
+      return digits ? parseInt(digits) : 0;
+  }
+
+  function applySort() {
+    const container = document.getElementById('listings-container');
+    const cards = Array.from(container.querySelectorAll('.mp-card'));
+    if (!cards.length) return;
+    
+    const sortBy = document.getElementById('sort-select').value;
+    
+    cards.sort((a, b) => {
+      if (sortBy === 'price_asc' || sortBy === 'price_desc') {
+        const pA = parsePrice(a.querySelector('.mp-card-price').textContent);
+        const pB = parsePrice(b.querySelector('.mp-card-price').textContent);
+        return sortBy === 'price_asc' ? pA - pB : pB - pA;
+      } else if (sortBy === 'title_asc') {
+        const tA = a.querySelector('.mp-card-title').textContent.trim().toLowerCase();
+        const tB = b.querySelector('.mp-card-title').textContent.trim().toLowerCase();
+        return tA.localeCompare(tB);
+      } else if (sortBy === 'clicks_desc') {
+        const cA = parseNumber(a, 'span[title="Klik tawaran"]');
+        const cB = parseNumber(b, 'span[title="Klik tawaran"]');
+        return cB - cA;
+      } else if (sortBy === 'leads_desc') {
+        const lA = parseNumber(a, 'span[title="Prospek/Pesan"]');
+        const lB = parseNumber(b, 'span[title="Prospek/Pesan"]');
+        return lB - lA;
+      }
+      return 0; // default (DOM order)
+    });
+    
+    // Re-append to DOM in new order
+    cards.forEach(card => container.appendChild(card));
+  }
+
+  function setView(mode) {
+    const container = document.getElementById('listings-container');
+    const btnGrid = document.getElementById('view-grid');
+    const btnList = document.getElementById('view-list');
+    
+    if (mode === 'list') {
+      container.classList.add('mp-list-view');
+      btnList.style.background = '#e7f3ff';
+      btnList.style.color = '#1877f2';
+      btnGrid.style.background = '#fff';
+      btnGrid.style.color = '#65676b';
+    } else {
+      container.classList.remove('mp-list-view');
+      btnGrid.style.background = '#e7f3ff';
+      btnGrid.style.color = '#1877f2';
+      btnList.style.background = '#fff';
+      btnList.style.color = '#65676b';
+    }
+  }
+</script>
+<style>
+  @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+  #deleteModal { display: none; }
+  #deleteModal[style*="flex"] { display: flex !important; }
+</style>
+{% endblock %}

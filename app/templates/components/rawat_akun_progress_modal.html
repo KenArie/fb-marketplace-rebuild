@@ -1,0 +1,228 @@
+{# Rawat Akun Progress Modal #}
+<div id="modal-backdrop" class="modal-backdrop fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4"
+     hx-on:click="if(event.target===this) htmx.find('#modal-container').innerHTML = ''">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+      <h3 class="text-lg font-semibold">Rawat Akun: {{ account.name }}</h3>
+      <button type="button" 
+              id="btn-stop-rawat"
+              hx-post="/api/accounts/{{ account.id }}/rawat-akun/stop"
+              hx-target="#modal-container"
+              hx-swap="innerHTML"
+              class="p-2 rounded hover:bg-red-50 text-red-600 hover:bg-red-100 flex items-center gap-2"
+              disabled
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 00-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9z"></path></svg>
+        <span>Hentikan</span>
+      </button>
+    </div>
+
+    <div class="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
+      <!-- Status Header -->
+      <div class="bg-green-50 border border-green-200 rounded-xl p-4" id="status-header">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="font-semibold text-green-800">Sedang Berjalan</h4>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+            <span class="w-2 h-2 rounded-full bg-green-500 mr-1 animate-pulse"></span>
+            Aktif
+          </span>
+        </div>
+        <p class="text-sm text-green-700" id="status-message">Memulai sesi...</p>
+        <div class="mt-2 flex items-center gap-4 text-xs text-slate-600">
+          <span>Durasi: <span id="elapsed-time">0</span>s</span>
+          <span>|</span>
+          <span>Aksi: <span id="action-count">0</span></span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="bg-slate-100 rounded-full h-3 overflow-hidden">
+        <div id="progress-bar" class="bg-green-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="flex justify-between text-xs text-slate-500 mt-1">
+        <span>0%</span>
+        <span id="progress-percent">0%</span>
+      </div>
+
+      <!-- Current Activity -->
+      <div class="bg-slate-50 rounded-xl p-4" id="activity-display" style="min-height: 100px;">
+        <h4 class="font-medium text-slate-700 mb-2">Aktivitas Saat Ini</h4>
+        <div id="activity-log" class="space-y-2 text-sm text-slate-600 max-h-48 overflow-y-auto font-mono text-xs">
+          <div class="text-slate-400 text-center py-4">Menunggu aktivitas dimulai...</div>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-slate-50 rounded-xl p-3 text-center">
+          <div class="text-2xl font-bold text-blue-600" id="stat-actions">0</div>
+          <div class="text-xs text-slate-500">Total Aksi</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 text-center">
+          <div class="text-2xl font-bold text-green-600" id="stat-scrolls">0</div>
+          <div class="text-xs text-slate-500">Scroll</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 text-center">
+          <div class="text-2xl font-bold text-red-600" id="stat-likes">0</div>
+          <div class="text-xs text-slate-500">Like</div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-slate-50 rounded-xl p-3 text-center">
+            <div class="text-2xl font-bold text-pink-600" id="stat-reactions">0</div>
+            <div class="text-xs text-slate-500">Reaction</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 text-center">
+            <div class="text-2xl font-bold text-purple-600" id="stat-comments">0</div>
+            <div class="text-xs text-slate-500">Comment</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 text-center">
+            <div class="text-2xl font-bold text-amber-600" id="stat-reels">0</div>
+            <div class="text-xs text-slate-500">Reels</div>
+          </div>
+        </div>
+
+        <!-- Activity Log -->
+        <div class="border-t border-slate-200 pt-4">
+          <h4 class="font-medium text-slate-700 mb-2">Log Aktivitas Terbaru</h4>
+          <div id="activity-log-detailed" class="space-y-1 max-h-40 overflow-y-auto text-xs text-slate-600 font-mono bg-slate-50 rounded-lg p-3" style="max-height: 150px;">
+            <div class="text-slate-400 text-center py-4">Belum ada aktivitas</div>
+          </div>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="pt-4 border-t border-slate-200 space-y-3">
+          <button id="btn-stop" 
+                  hx-post="/api/accounts/{{ account.id }}/rawat-akun/stop"
+                  hx-target="#modal-container"
+                  hx-swap="innerHTML"
+                  class="w-full bg-red-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-red-700 flex items-center justify-center gap-2"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 00-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9z"></path></svg>
+            Hentikan Rawat Akun
+          </button>
+        </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let progressInterval;
+  let startTime = Date.now();
+  let lastActionCount = 0;
+  let isRunning = true;
+
+  function updateUI() {
+    if (!isRunning) return;
+    
+    // Update elapsed time
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const elapsedEl = document.getElementById('elapsed-time');
+    if (elapsedEl) elapsedEl.textContent = elapsed;
+    
+    // Poll for progress from server (simulate via periodic check)
+    // In a real implementation, this would use SSE or WebSocket
+    // For now we'll simulate based on typical behavior
+  }
+
+  function addActivityLog(message) {
+    const logContainer = document.getElementById('activity-log');
+    const activityLogDetailed = document.getElementById('activity-log-detailed');
+    
+    if (logContainer) {
+      const timestamp = new Date().toLocaleTimeString('id-ID');
+      const msg = document.createElement('div');
+      msg.className = 'text-slate-600';
+      msg.textContent = `[${timestamp}] ${message}`;
+      logContainer.insertBefore(msg, logContainer.firstChild);
+      
+      // Keep only last 20 entries
+      while (logContainer.children.length > 20) {
+        logContainer.removeChild(logContainer.lastChild);
+      }
+    }
+    
+    if (activityLogDetailed) {
+      const timestamp = new Date().toLocaleTimeString('id-ID');
+      const entry = document.createElement('div');
+      entry.className = 'border-b border-slate-100 py-1';
+      entry.innerHTML = `<span class="text-slate-400">[${timestamp}]</span> <span class="text-slate-600">${message}</span>`;
+      activityLogDetailed.insertBefore(entry, activityLogDetailed.firstChild);
+      
+      while (activityLogDetailed.children.length > 30) {
+        activityLogDetailed.removeChild(activityLogDetailed.lastChild);
+      }
+    }
+  }
+
+  function updateStats(stats) {
+    if (window.statsCache) {
+      // Update stat counters
+      const statMap = {
+        'stat-actions': stats.actions_count || 0,
+        'stat-scrolls': stats.scrolls || 0,
+        'stat-likes': stats.likes || 0,
+        'stat-reactions': stats.reactions || 0,
+        'stat-comments': stats.comments || 0,
+        'stat-reels': stats.reels_watched || 0,
+      };
+      Object.entries(statMap).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+      });
+      
+      // Update progress bar
+      const maxActions = 50; // Default max_actions_per_session
+      const progress = Math.min(100, (stats.actions_count / maxActions) * 100);
+      const progressBar = document.getElementById('progress-bar');
+      const progressPercent = document.getElementById('progress-percent');
+      if (progressBar) progressBar.style.width = progress + '%';
+      if (progressPercent) progressPercent.textContent = Math.round(progress) + '%';
+      
+      // Update elapsed time
+      const elapsedEl = document.getElementById('elapsed-time');
+      if (elapsedEl) {
+        elapsedEl.textContent = Math.floor((Date.now() - startTime) / 1000);
+      }
+    }
+
+  // Start periodic polling for progress (since we don't have SSE for this yet)
+  async function pollProgress() {
+    if (!isRunning) return;
+    
+    try {
+      const resp = await fetch('/api/accounts/{{ account.id }}/cookies/status'); // Using existing endpoint as proxy for session status
+      // We'll use a dedicated endpoint if available
+      // For now, just update time
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const elapsedEl = document.getElementById('elapsed-time');
+      if (elapsedEl) elapsedEl.textContent = elapsed;
+    } catch (e) {
+      console.log('Poll error:', e);
+    }
+    
+    if (isRunning) {
+      setTimeout(pollProgress, 2000);
+    }
+  }
+
+  // Initialize
+  const startTime = Date.now();
+  
+  // Handle stop button
+  document.getElementById('btn-stop')?.addEventListener('click', function() {
+    isRunning = false;
+    if (progressInterval) clearInterval(progressInterval);
+  });
+
+  // Start polling
+  const progressInterval = setInterval(pollProgress, 3000);
+  pollProgress();
+
+  // Cleanup on modal close
+  document.addEventListener('htmx:beforeSwap', function(evt) {
+    if (evt.detail.target.id === 'modal-container' && !evt.detail.target.contains(document.getElementById('modal-backdrop'))) {
+      isRunning = false;
+      if (progressInterval) clearInterval(progressInterval);
+    }
+  });
+</script>

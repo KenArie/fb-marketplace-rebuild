@@ -1,0 +1,153 @@
+{# Listing Edit Modal #}
+<div id="modal-backdrop" class="modal-backdrop fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full max-h-[85vh] flex flex-col">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center p-4 border-b border-slate-200 sticky top-0 bg-white z-10 flex-shrink-0">
+            <h3 class="text-lg font-semibold">Edit Listing</h3>
+            <button type="button"
+                    onclick="document.getElementById('modal-container').innerHTML = ''"
+                    class="p-1 rounded hover:bg-slate-100 text-slate-500">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Form -->
+        <form id="listing-edit-form"
+              hx-post="/api/listings/{{ listing.id }}/edit"
+              hx-target="#modal-container"
+              hx-swap="innerHTML"
+              class="flex-1 overflow-y-auto p-4">
+            
+            <div class="space-y-4">
+                <div>
+                    <label for="edit_title" class="block text-sm font-medium text-slate-700 mb-1">Judul <span class="text-red-500">*</span></label>
+                    <input type="text"
+                           id="edit_title"
+                           name="title"
+                           required
+                           value="{{ listing.title }}"
+                           placeholder="Judul listing"
+                           class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           autocomplete="off">
+                </div>
+
+                <div>
+                    <label for="edit_price" class="block text-sm font-medium text-slate-700 mb-1">Harga <span class="text-red-500">*</span></label>
+                    <input type="number"
+                           id="edit_price"
+                           name="price"
+                           required
+                           value="{{ listing.price }}"
+                           placeholder="Contoh: 1500000"
+                           class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+
+                <div>
+                    <label for="edit_category" class="block text-sm font-medium text-slate-700 mb-1">Kategori</label>
+                    <input type="text"
+                           id="edit_category"
+                           name="category"
+                           value="{{ listing.category or '' }}"
+                           placeholder="Contoh: Elektronik, Pakaian, Rumah"
+                           class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+
+                <div>
+                    <label for="edit_location" class="block text-sm font-medium text-slate-700 mb-1">Lokasi</label>
+                    <input type="text"
+                           id="edit_location"
+                           name="location"
+                           value="{{ listing.location or '' }}"
+                           placeholder="Contoh: Jakarta Selatan"
+                           class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+
+                <div>
+                    <label for="edit_status" class="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                    <select id="edit_status"
+                            name="status"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="active" {% if listing.status.value == 'active' %}selected{% endif %}>Aktif</option>
+                        <option value="sold" {% if listing.status.value == 'sold' %}selected{% endif %}>Terjual</option>
+                        <option value="pending" {% if listing.status.value == 'pending' %}selected{% endif %}>Menunggu</option>
+                        <option value="draft" {% if listing.status.value == 'draft' %}selected{% endif %}>Draf</option>
+                        <option value="needs_update" {% if listing.status.value == 'needs_update' %}selected{% endif %}>Perlu Diperbarui</option>
+                        <option value="needs_relist" {% if listing.status.value == 'needs_relist' %}selected{% endif %}>Perlu Dihapus & Ditaawarkan Ulang</option>
+                    </select>
+                </div>
+
+                <div class="border-t border-slate-200 pt-4">
+                    <div class="flex items-center gap-2 text-sm text-slate-500">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>Listing ID: {{ listing.id }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm text-slate-500 mt-1">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5v6a2 2 0 002 2h6a2 2 0 002-2v-6"></path>
+                            <path d="M12 11h.01"></path>
+                            <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16"></path>
+                        </svg>
+                        <span>FB ID: {{ listing.fb_listing_id or 'N/A' }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm text-slate-500 mt-1">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 10h14"></path>
+                        </svg>
+                        <span>Scraped: {{ listing.scraped_at.strftime('%d/%m/%Y %H:%M') if listing.scraped_at else 'N/A' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="p-4 border-t border-slate-200 bg-white flex justify-end gap-3 sticky bottom-0 flex-shrink-0">
+                <button type="button" 
+                        onclick="document.getElementById('modal-container').innerHTML = ''"
+                        class="px-4 py-2 text-slate-600 hover:text-slate-800">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Submit form with proper content type
+    document.getElementById('listing-edit-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const data = {};
+        for (const [key, value] of formData.entries()) {
+            if (key === 'price') data[key] = parseInt(value) || 0;
+            else data[key] = value;
+        }
+        
+        try {
+            const resp = await fetch(`/api/listings/{{ listing.id }}/edit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await resp.json();
+            if (result.success) {
+                alert('Berhasil');
+                document.getElementById('modal-container').innerHTML = '';
+                location.reload();
+            } else {
+                alert('Gagal: ' + (result.detail || 'Unknown error'));
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    });
+</script>

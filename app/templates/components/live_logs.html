@@ -1,0 +1,29 @@
+<!-- Live Logs Panel - Collapsible footer -->
+<div id="log-panel" class="fixed bottom-0 left-60 right-0 z-30">
+  <!-- Toggle Button -->
+  <button id="log-toggle" class="absolute -top-10 right-6 bg-slate-800 text-white px-4 py-1.5 rounded-t-lg text-sm flex items-center gap-2 hover:bg-slate-700">
+    🖥️ Logs <span class="text-xs text-slate-400" id="log-count">0</span>
+  </button>
+
+  <!-- Panel -->
+  <div id="log-content" class="hidden bg-slate-900 border-t border-slate-700">
+    <!-- Panel Header -->
+    <div class="flex items-center justify-between px-4 py-2 border-b border-slate-700">
+      <div class="flex items-center gap-3">
+        <span class="text-sm font-mono text-slate-300">Live Logs</span>
+        <button class="log-filter text-xs px-2 py-0.5 rounded bg-slate-700 text-white active" data-level="all">All</button>
+        <button class="log-filter text-xs px-2 py-0.5 rounded bg-slate-700 text-green-400" data-level="success">OK</button>
+        <button class="log-filter text-xs px-2 py-0.5 rounded bg-slate-700 text-amber-400" data-level="warning">Warn</button>
+        <button class="log-filter text-xs px-2 py-0.5 rounded bg-slate-700 text-red-400" data-level="error">Err</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="log-clear" class="text-xs text-slate-400 hover:text-white">Clear</button>
+        <button id="log-collapse" class="text-xs text-slate-400 hover:text-white">▼</button>
+      </div>
+    </div>
+    <!-- Log Entries -->
+    <div id="log-entries" class="h-48 overflow-y-auto font-mono text-xs p-2 space-y-0.5">
+      <div class="text-slate-500 italic">Menunggu log...</div>
+    </div>
+  </div>
+</div>

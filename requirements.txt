@@ -1,0 +1,14 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.18
+jinja2==3.1.4
+python-socketio[client]==5.12.1
+httpx==0.28.1
+aiofiles==24.1.0
+Pillow==11.1.0
+ImageHash==4.3.2
+pydantic==2.10.3
+croniter==3.0.3
+matplotlib
+playwright==1.49.0
+cloakbrowser

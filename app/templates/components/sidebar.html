@@ -1,0 +1,58 @@
+<aside id="sidebar" class="fixed left-0 top-0 h-screen w-60 bg-slate-900 text-white z-50 overflow-y-auto">
+  <div class="p-4 border-b border-slate-700">
+    <h1 class="text-lg font-bold">FB Marketplace</h1>
+    <p class="text-xs text-slate-400">Multi-Account Manager</p>
+  </div>
+
+  <nav class="p-2">
+    <p class="text-xs text-slate-500 uppercase px-3 mb-2">Main</p>
+    <a href="/" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='dashboard' %}bg-blue-600{% endif %}">
+      <span class="text-lg">📊</span> Dashboard
+    </a>
+    <a href="/accounts" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='accounts' %}bg-blue-600{% endif %}">
+      <span class="text-lg">👤</span> Profil Akun
+    </a>
+    <a href="/streaming" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='streaming' %}bg-blue-600{% endif %}">
+      <span class="text-lg">📺</span> Live View
+    </a>
+
+    <p class="text-xs text-slate-500 uppercase px-3 mt-4 mb-2">Management</p>
+    <a href="/upload" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='upload' %}bg-blue-600{% endif %}">
+      <span class="text-lg">📤</span> Upload Produk
+    </a>
+    <a href="/listings" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='listings' %}bg-blue-600{% endif %}">
+      <span class="text-lg">📋</span> Kelola Postingan
+    </a>
+    <a href="/inbox" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='inbox' %}bg-blue-600{% endif %}">
+      <span class="text-lg">✉️</span> Inbox Leads
+    </a>
+    <a href="/photos" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='photos' %}bg-blue-600{% endif %}">
+      <span class="text-lg">🖼️</span> Kelola Foto
+    </a>
+
+    <p class="text-xs text-slate-500 uppercase px-3 mt-4 mb-2">Tools</p>
+    <a href="/ai-tools" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='ai_tools' %}bg-blue-600{% endif %}">
+      <span class="text-lg">✨</span> AI Tools
+    </a>
+    <a href="/maintenance" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='maintenance' %}bg-blue-600{% endif %}">
+      <span class="text-lg">💚</span> Rawat Akun
+    </a>
+    <a href="/scheduler" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='scheduler' %}bg-blue-600{% endif %}">
+      <span class="text-lg">⏰</span> Jadwal
+    </a>
+    <a href="/reports" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='reports' %}bg-blue-600{% endif %}">
+      <span class="text-lg">📈</span> Laporan
+    </a>
+    <a href="/apps" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='apps' %}bg-blue-600{% endif %}">
+      <span class="text-lg">🧩</span> Apps
+    </a>
+
+    <p class="text-xs text-slate-500 uppercase px-3 mt-4 mb-2">Settings</p>
+    <a href="/settings" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='settings' %}bg-blue-600{% endif %}">
+      <span class="text-lg">⚙️</span> Pengaturan
+    </a>
+    <a href="/skills" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800 {% if active=='skills' %}bg-blue-600{% endif %}">
+      <span class="text-lg">🧠</span> Skill Editor
+    </a>
+  </nav>
+</aside>

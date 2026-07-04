@@ -1,0 +1,755 @@
+{% extends "base.html" %}
+{% set active = 'upload' %}
+{% block breadcrumb %}Upload Produk{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold">Upload Produk</h2>
+      <p class="text-slate-500 text-sm">Bulk upload via CSV, download template, atau input manual</p>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <div class="border-b border-slate-200">
+      <nav class="flex -mb-px" aria-label="Tabs">
+        <button 
+          id="tab-csv" 
+          class="tab-btn px-6 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50"
+          data-tab="csv"
+        >Upload CSV</button>
+        <button 
+          id="tab-template" 
+          class="tab-btn px-6 py-3 text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300"
+          data-tab="template"
+        >Download Template</button>
+        <button 
+          id="tab-manual" 
+          class="tab-btn px-6 py-3 text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300"
+          data-tab="manual"
+        >Input Manual</button>
+      </nav>
+    </div>
+
+    <!-- Tab: CSV Upload -->
+    <div id="panel-csv" class="tab-panel p-6" data-tab="csv">
+      <div class="space-y-6">
+        <!-- Drop Zone -->
+        <div class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-blue-500 hover:bg-blue-50 transition-colors" 
+             id="drop-zone"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event)">
+          <input type="file" id="csv-file-input" accept=".csv" class="hidden" onchange="handleFileSelect(event)">
+          <div class="text-4xl mb-3">📄</div>
+          <h3 class="text-lg font-medium text-slate-700">Drop CSV file di sini atau <button type="button" class="text-blue-600 hover:underline" onclick="document.getElementById('csv-file-input').click()">klik untuk browse</button></h3>
+          <p class="text-sm text-slate-500 mt-1">Format: CSV dari template FB Marketplace (header row wajib)</p>
+        </div>
+
+        <!-- File Info & Preview -->
+        <div id="csv-preview" class="hidden space-y-4">
+          <div class="flex justify-between items-center">
+            <div>
+              <h4 class="font-medium" id="csv-filename">-</h4>
+              <p class="text-sm text-slate-500" id="csv-summary">-</p>
+            </div>
+            <button type="button" onclick="clearCSV()" class="text-sm text-red-600 hover:underline">Hapus & Upload Lain</button>
+          </div>
+          
+          <!-- Validation Summary -->
+          <div id="validation-summary" class="grid grid-cols-3 gap-4 p-4 bg-slate-50 rounded-lg">
+            <div class="text-center">
+              <div class="text-2xl font-bold text-green-600" id="valid-count">0</div>
+              <div class="text-xs text-slate-500">Valid</div>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl font-bold text-red-600" id="invalid-count">0</div>
+              <div class="text-xs text-slate-500">Error</div>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl font-bold text-yellow-600" id="warning-count">0</div>
+              <div class="text-xs text-slate-500">Peringatan</div>
+            </div>
+          </div>
+
+          <!-- Preview Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50">
+                <tr id="preview-headers"></tr>
+              </thead>
+              <tbody id="preview-body"></tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-500" id="preview-note">Menampilkan 10 baris pertama</p>
+        </div>
+
+        <!-- Upload Options -->
+        <div id="upload-options" class="hidden space-y-4 border-t border-slate-200 pt-6">
+          <h4 class="font-medium">Opsi Upload</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Pilih Akun *</label>
+              <select id="upload-account" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Memuat akun...</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Folder Foto (opsional)</label>
+              <input type="text" id="photo-folder" placeholder="Override path foto dari CSV" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Delay antar upload (detik)</label>
+              <input type="number" id="delay-between" value="30" min="5" max="300" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Humanization</label>
+              <select id="humanization" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Conservative">Conservative (Rendah risiko)</option>
+                <option value="Normal">Normal</option>
+              </select>
+            </div>
+          </div>
+          
+          <!-- Progress List (placeholder) -->
+          <div id="upload-progress" class="hidden space-y-2">
+            <h5 class="font-medium">Progress Upload</h5>
+            <div id="progress-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+            <button type="button" onclick="clearCSV()" class="px-4 py-2 text-slate-600 hover:text-slate-800">Batal</button>
+            <button type="button" id="start-upload-btn" onclick="startUpload()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700" disabled>
+              Mulai Upload
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Template Download -->
+    <div id="panel-template" class="tab-panel p-6 hidden" data-tab="template">
+      <div class="space-y-6">
+        <p class="text-slate-600">Pilih kategori untuk mendownload template CSV yang sudah disesuaikan dengan field FB Marketplace.</p>
+        
+        <!-- Category Selector -->
+        <div class="space-y-4">
+          <h4 class="font-medium">Kategori Barang</h4>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 max-h-96 overflow-y-auto border border-slate-200 rounded-lg p-4" id="category-checkboxes-barang">
+            <!-- Filled by JS -->
+          </div>
+          
+          <h4 class="font-medium mt-4">Kendaraan</h4>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 max-h-60 overflow-y-auto border border-slate-200 rounded-lg p-4" id="category-checkboxes-kendaraan">
+            <!-- Filled by JS -->
+          </div>
+
+          <h4 class="font-medium mt-4">Properti</h4>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 max-h-40 overflow-y-auto border border-slate-200 rounded-lg p-4" id="category-checkboxes-properti">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <button type="button" class="px-4 py-2 text-slate-600 hover:text-slate-800">Batal</button>
+          <button type="button" id="download-template-btn" onclick="downloadTemplate()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700" disabled>
+            <span>Download CSV Template</span>
+            <span class="hidden" id="download-spinner">Memproses... <svg class="animate-spin -ml-1 mr-2 h-4 w-4 inline" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Manual Form -->
+    <div id="panel-manual" class="tab-panel p-6 hidden" data-tab="manual">
+      <form id="manual-form" class="space-y-6" hx-post="/api/upload/manual/submit" hx-target="#manual-form-result" hx-swap="innerHTML">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Pilih Akun *</label>
+            <select name="account_id" id="manual-account" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Memuat akun...</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Tipe Produk *</label>
+            <select name="product_type" id="manual-product-type" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" onchange="loadManualCategories(this.value)">
+              <option value="">Pilih tipe...</option>
+              <option value="category">Barang</option>
+              <option value="vehicle">Kendaraan</option>
+              <option value="property">Properti</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Kategori *</label>
+          <select name="category" id="manual-category" required disabled class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Pilih tipe produk dulu</option>
+          </select>
+        </div>
+
+        <div id="manual-subcategory" class="hidden">
+          <label class="block text-sm font-medium text-slate-700 mb-1">Sub-Kategori *</label>
+          <select name="sub_category" id="manual-sub-category" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Memuat...</option>
+          </select>
+        </div>
+
+        <!-- Dynamic Fields Container -->
+        <div id="manual-dynamic-fields" class="space-y-4">
+          <p class="text-slate-500 text-sm">Pilih kategori untuk menampilkan field dinamis</p>
+        </div>
+
+        <!-- Photos -->
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Foto Produk (max 20)</label>
+          <div class="border-2 border-dashed border-slate-300 rounded-lg p-4" ondragover="handleManualDragOver(event)" ondrop="handleManualDrop(event)">
+            <input type="file" name="photos" id="manual-photos" accept="image/*" multiple class="hidden" onchange="updateManualPhotoPreview()">
+            <div class="text-center">
+              <div class="text-3xl mb-2">🖼️</div>
+              <button type="button" class="text-blue-600 hover:underline" onclick="document.getElementById('manual-photos').click()">Klik atau drop foto di sini</button>
+              <p class="text-xs text-slate-500 mt-1">Max 10MB per foto. Format: JPG, PNG, WEBP</p>
+            </div>
+            <div id="manual-photo-preview" class="hidden grid grid-cols-2 md:grid-cols-4 gap-2 mt-3"></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <button type="button" class="px-4 py-2 text-slate-600 hover:text-slate-800">Batal</button>
+          <button type="submit" id="manual-upload-btn" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">Upload 1 Produk</button>
+        </div>
+      </form>
+      <div id="manual-form-result" class="mt-4"></div>
+      
+      <!-- Manual Upload Progress -->
+      <div id="manual-upload-progress" class="hidden mt-6 p-4 border border-blue-200 bg-blue-50 rounded-lg">
+          <div class="flex justify-between items-center mb-2">
+              <span class="font-medium text-blue-800" id="manual-progress-text">Menyiapkan upload...</span>
+              <span class="text-sm font-bold text-blue-600" id="manual-progress-pct">0%</span>
+          </div>
+          <div class="w-full bg-blue-200 rounded-full h-2.5">
+              <div class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" id="manual-progress-bar" style="width: 0%"></div>
+          </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('text-blue-600', 'border-blue-600', 'bg-blue-50');
+        b.classList.add('text-slate-500', 'hover:text-slate-700', 'hover:border-slate-300');
+      });
+      btn.classList.add('text-blue-600', 'border-blue-600', 'bg-blue-50');
+      btn.classList.remove('text-slate-500', 'hover:text-slate-700', 'hover:border-slate-300');
+      
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + tab).classList.remove('hidden');
+    });
+  });
+
+  // ===== CSV Upload Tab =====
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('csv-file-input');
+  let currentCSVData = null;
+
+  function handleDragOver(e) {
+    e.preventDefault();
+    dropZone.classList.add('border-blue-500', 'bg-blue-50');
+  }
+
+  function handleDragLeave(e) {
+    e.preventDefault();
+    dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+    const files = e.dataTransfer.files;
+    if (files.length) processCSVFile(files[0]);
+  }
+
+  function handleFileSelect(e) {
+    const files = e.target.files;
+    if (files.length) processCSVFile(files[0]);
+  }
+
+  async function processCSVFile(file) {
+    if (!file.name.endsWith('.csv')) {
+      showToast('File harus berformat CSV', 'error');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    showToast('Memproses CSV...', 'info');
+    try {
+      const response = await fetch('/api/upload/csv/parse', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Parse failed');
+      
+      currentCSVData = data;
+      showCSVPreview(data);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  function showCSVPreview(data) {
+    document.getElementById('csv-preview').classList.remove('hidden');
+    document.getElementById('upload-options').classList.remove('hidden');
+    document.getElementById('csv-filename').textContent = data.category + ' - ' + data.total_rows + ' baris';
+    document.getElementById('csv-summary').textContent = `Valid: ${data.validation_summary.valid} | Error: ${data.validation_summary.invalid} | Peringatan: ${data.validation_summary.warnings}`;
+
+    // Validation summary cards
+    document.getElementById('valid-count').textContent = data.validation_summary.valid;
+    document.getElementById('invalid-count').textContent = data.validation_summary.invalid;
+    document.getElementById('warning-count').textContent = data.validation_summary.warnings;
+
+    // Table headers
+    const headerRow = document.getElementById('preview-headers');
+    headerRow.innerHTML = data.headers.map(h => `<th class="px-3 py-2 text-left font-medium text-slate-500">${h}</th>`).join('');
+
+    // Table body
+    const body = document.getElementById('preview-body');
+    body.innerHTML = data.preview_rows.map((row, idx) => {
+      const isValid = row.is_valid;
+      return `<tr class="${isValid ? '' : 'bg-red-50'}">${data.headers.map(h => {
+        const val = row.raw[h] || '';
+        const error = row.errors.find(e => e.field === h);
+        const warning = row.warnings.find(w => w.field === h);
+        let cls = 'px-3 py-2 text-slate-700 border-t border-slate-100';
+        if (error) cls += ' text-red-600';
+        else if (warning) cls += ' text-yellow-600';
+        return `<td class="${cls}">${escapeHtml(val)}${error ? '<br><span class="text-xs text-red-500">⚠ ' + escapeHtml(error.message) + '</span>' : ''}${warning ? '<br><span class="text-xs text-yellow-500">⚠ ' + escapeHtml(warning.message) + '</span>' : ''}</td>`;
+      }).join('')}</tr>`;
+    }).join('');
+
+    document.getElementById('preview-note').textContent = `Menampilkan ${data.preview_rows.length} dari ${data.total_rows} baris`;
+
+    // Enable/disable start button
+    const btn = document.getElementById('start-upload-btn');
+    btn.disabled = data.validation_summary.valid === 0;
+    if (data.validation_summary.valid === 0) {
+      btn.textContent = 'Tidak ada baris valid';
+    } else {
+      btn.textContent = `Mulai Upload (${data.validation_summary.valid} item)`;
+    }
+
+    // Load accounts for selector
+    loadUploadAccounts();
+  }
+
+  function clearCSV() {
+    currentCSVData = null;
+    fileInput.value = '';
+    document.getElementById('csv-preview').classList.add('hidden');
+    document.getElementById('upload-options').classList.add('hidden');
+    document.getElementById('upload-progress').classList.add('hidden');
+  }
+
+  async function loadUploadAccounts() {
+    try {
+      const res = await fetch('/api/upload/accounts');
+      const data = await res.json();
+      const select = document.getElementById('upload-account');
+      select.innerHTML = '<option value="">Pilih akun...</option>' + 
+        data.accounts.map(a => `<option value="${a.id}" ${a.status !== 'running' ? 'disabled' : ''}>${a.name} (${a.status})</option>`).join('');
+    } catch (err) {
+      console.error('Failed to load accounts', err);
+    }
+  }
+
+  async function startUpload() {
+    const accountId = document.getElementById('upload-account').value;
+    if (!accountId) {
+      showToast('Pilih akun terlebih dahulu', 'error');
+      return;
+    }
+    if (!currentCSVData) return;
+
+    const validRows = currentCSVData.preview_rows.filter(r => r.is_valid);
+    const payload = {
+      account_id: parseInt(accountId),
+      csv_rows: validRows.map(r => r.validated),
+      delay_between: parseInt(document.getElementById('delay-between').value) || 30,
+      humanization: document.getElementById('humanization').value,
+      photo_folder: document.getElementById('photo-folder').value || null,
+    };
+
+    const btn = document.getElementById('start-upload-btn');
+    btn.disabled = true;
+    btn.innerHTML = 'Memulai... <svg class="animate-spin -ml-1 mr-2 h-4 w-4 inline" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+
+    try {
+      const res = await fetch('/api/upload/session/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Upload failed');
+      
+      showToast('Upload session started: ' + data.session_id, 'success');
+      showUploadProgress(data, validRows.length);
+    } catch (err) {
+      showToast(err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = `Mulai Upload (${validRows.length} item)`;
+    }
+  }
+
+  // Upload progress via WebSocket (no SSE!)
+  let uploadChannelCleanup = null;
+
+  function showUploadProgress(sessionData, totalItems) {
+    document.getElementById('upload-progress').classList.remove('hidden');
+    const list = document.getElementById('progress-list');
+    list.innerHTML = Array.from({length: totalItems}, (_, i) =>
+      `<div class="flex items-center gap-3 p-2 bg-slate-50 rounded" id="progress-item-${i}">
+        <span class="w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs text-slate-400 font-medium">${i+1}</span>
+        <span class="text-sm text-slate-600 item-text">Menunggu...</span>
+      </div>`
+    ).join('');
+
+    // Subscribe to WebSocket channel for this account
+    const accountId = document.getElementById('upload-account').value;
+    if (uploadChannelCleanup) uploadChannelCleanup();
+
+    uploadChannelCleanup = wsClient.on(`event:upload_${accountId}`, (data) => {
+      if (data.status === 'progress' || data.status === 'started') {
+        const currentItem = data.current_item;
+        const progress = data.progress || 0;
+        const index = Math.max(0, Math.floor((progress / 100) * totalItems) - 1);
+
+        for (let i = 0; i < index; i++) {
+          const el = document.getElementById(`progress-item-${i}`);
+          if (el) {
+            el.classList.remove('bg-slate-50', 'bg-blue-50');
+            el.classList.add('bg-green-50');
+            const span = el.querySelector('span');
+            span.classList.replace('border-slate-300', 'border-green-500');
+            span.classList.replace('text-slate-400', 'text-green-600');
+            span.innerHTML = '\u2713';
+          }
+        }
+
+        const currentEl = document.getElementById(`progress-item-${index}`);
+        if (currentEl) {
+          currentEl.classList.remove('bg-slate-50');
+          currentEl.classList.add('bg-blue-50');
+          const span = currentEl.querySelector('span');
+          span.classList.replace('border-slate-300', 'border-blue-500');
+          span.classList.replace('text-slate-400', 'text-blue-600');
+          const txt = currentEl.querySelector('.item-text');
+          txt.textContent = currentItem || `Memproses item ${index+1}...`;
+          currentEl.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        }
+      } else if (data.status === 'completed') {
+        showToast('Sesi upload selesai!', 'success');
+        if (uploadChannelCleanup) { uploadChannelCleanup(); uploadChannelCleanup = null; }
+        const btn = document.getElementById('start-upload-btn');
+        btn.disabled = false;
+        btn.textContent = 'Upload Selesai';
+
+        for (let i = 0; i < totalItems; i++) {
+          const el = document.getElementById(`progress-item-${i}`);
+          if (el) {
+            el.classList.remove('bg-slate-50', 'bg-blue-50');
+            el.classList.add('bg-green-50');
+            const span = el.querySelector('span');
+            span.classList.replace('border-slate-300', 'border-green-500');
+            span.classList.replace('text-slate-400', 'text-green-600');
+            span.innerHTML = '\u2713';
+          }
+        }
+      }
+    });
+
+    // Subscribe via WebSocket
+    wsClient.subscribe('upload_' + accountId);
+  }
+
+  // ===== Template Download Tab =====
+  const selectedTemplates = new Set();
+
+  async function loadTemplateCategories() {
+    try {
+      const res = await fetch('/api/upload/categories');
+      const data = await res.json();
+      
+      // Barang
+      const barangContainer = document.getElementById('category-checkboxes-barang');
+      barangContainer.innerHTML = (data.category || []).map(c => 
+        `<label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" value="${c.id}" onchange="toggleTemplateSelection('${c.id}', this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+          <span class="text-sm">${c.name}</span>
+        </label>`
+      ).join('');
+
+      // Kendaraan
+      const kendaraanContainer = document.getElementById('category-checkboxes-kendaraan');
+      kendaraanContainer.innerHTML = (data.vehicle || []).map(c => 
+        `<label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" value="${c.id}" onchange="toggleTemplateSelection('${c.id}', this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+          <span class="text-sm">${c.name}</span>
+        </label>`
+      ).join('');
+
+      // Properti
+      const propertiContainer = document.getElementById('category-checkboxes-properti');
+      propertiContainer.innerHTML = (data.property || []).map(c => 
+        `<label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" value="${c.id}" onchange="toggleTemplateSelection('${c.id}', this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+          <span class="text-sm">${c.name}</span>
+        </label>`
+      ).join('');
+    } catch (err) {
+      console.error('Failed to load categories', err);
+    }
+  }
+
+  function toggleTemplateSelection(catId, checked) {
+    if (checked) selectedTemplates.add(catId);
+    else selectedTemplates.delete(catId);
+    
+    const btn = document.getElementById('download-template-btn');
+    btn.disabled = selectedTemplates.size === 0;
+    btn.querySelector('span').textContent = selectedTemplates.size === 0 
+      ? 'Download CSV Template' 
+      : `Download Template (${selectedTemplates.size} kategori)`;
+  }
+
+  async function downloadTemplate() {
+    if (selectedTemplates.size === 0) return;
+    
+    const btn = document.getElementById('download-template-btn');
+    btn.disabled = true;
+    btn.querySelector('span').classList.add('hidden');
+    btn.querySelector('#download-spinner').classList.remove('hidden');
+
+    try {
+      const res = await fetch('/api/upload/template/download', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({category_ids: Array.from(selectedTemplates)}),
+      });
+      if (!res.ok) throw new Error('Download failed');
+      
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = res.headers.get('content-disposition')?.split('filename=')[1]?.replace(/"/g, '') || 'template.csv';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      showToast('Template downloaded', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.querySelector('span').classList.remove('hidden');
+      btn.querySelector('#download-spinner').classList.add('hidden');
+    }
+  }
+
+  // ===== Manual Form Tab =====
+  async function loadManualAccounts() {
+    try {
+      const res = await fetch('/api/upload/accounts');
+      const data = await res.json();
+      const select = document.getElementById('manual-account');
+      select.innerHTML = '<option value="">Pilih akun...</option>' + 
+        data.accounts.map(a => `<option value="${a.id}" ${a.status !== 'running' ? 'disabled' : ''}>${a.name} (${a.status})</option>`).join('');
+    } catch (err) {
+      console.error('Failed to load accounts', err);
+    }
+  }
+
+  async function loadManualCategories(productType) {
+    const categorySelect = document.getElementById('manual-category');
+    const subCategoryContainer = document.getElementById('manual-subcategory');
+    const subCategorySelect = document.getElementById('manual-sub-category');
+    const dynamicFields = document.getElementById('manual-dynamic-fields');
+
+    if (!productType) {
+      categorySelect.disabled = true;
+      categorySelect.innerHTML = '<option value="">Pilih tipe produk dulu</option>';
+      subCategoryContainer.classList.add('hidden');
+      dynamicFields.innerHTML = '<p class="text-slate-500 text-sm">Pilih kategori untuk menampilkan field dinamis</p>';
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/upload/categories');
+      const data = await res.json();
+      const categories = data[productType] || [];
+      
+      categorySelect.disabled = false;
+      categorySelect.innerHTML = '<option value="">Pilih kategori...</option>' + 
+        categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      
+      subCategoryContainer.classList.add('hidden');
+      dynamicFields.innerHTML = '<p class="text-slate-500 text-sm">Pilih kategori untuk menampilkan field dinamis</p>';
+    } catch (err) {
+      console.error('Failed to load categories', err);
+    }
+  }
+
+  function loadManualSubCategories(categoryId) {
+    if (!categoryId) return;
+    // Load sub-categories from master CSV
+    fetch('/api/upload/template/headers/' + categoryId)
+      .then(r => r.json())
+      .then(data => {
+        const subCatContainer = document.getElementById('manual-subcategory');
+        const subCatSelect = document.getElementById('manual-sub-category');
+        
+        // Check if category has sub_category field
+        const hasSubCat = data.headers.includes('Sub_Kategori');
+        if (hasSubCat) {
+          // For now, just enable with empty - could load from data
+          subCatContainer.classList.remove('hidden');
+          subCatSelect.innerHTML = '<option value="">Pilih sub-kategori...</option>';
+        } else {
+          subCatContainer.classList.add('hidden');
+        }
+        loadManualDynamicFields(categoryId, data);
+      });
+  }
+
+  function loadManualDynamicFields(categoryId, templateData) {
+    const container = document.getElementById('manual-dynamic-fields');
+    if (!templateData.fields || templateData.fields.length === 0) {
+      container.innerHTML = '<p class="text-slate-500 text-sm">Field data not yet loaded</p>';
+      // Load from schema
+      fetch('/api/upload/template/headers/' + categoryId)
+        .then(r => r.json())
+        .then(data => renderManualFields(data.fields));
+      return;
+    }
+    renderManualFields(templateData.fields);
+  }
+
+  function renderManualFields(fields) {
+    const container = document.getElementById('manual-dynamic-fields');
+    container.innerHTML = fields.map(f => {
+      const required = f.required ? 'required' : '';
+      const requiredMark = f.required ? ' <span class="text-red-500">*</span>' : '';
+      let inputHtml = '';
+      
+      if (f.type === 'combobox' && f.options) {
+        inputHtml = `<select name="fields[${f.name}]" ${required} class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="">Pilih...</option>
+          ${f.options.map(o => `<option value="${o}">${o}</option>`).join('')}
+        </select>`;
+      } else if (f.type === 'currency') {
+        inputHtml = `<input type="number" name="fields[${f.name}]" ${required} placeholder="Contoh: 150000" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">`;
+      } else {
+        inputHtml = `<input type="text" name="fields[${f.name}]" ${required} placeholder="Isi ${f.name.toLowerCase()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">`;
+      }
+      
+      return `
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">${f.name}${requiredMark}</label>
+          ${inputHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Manual photo preview
+  function handleManualDragOver(e) { e.preventDefault(); }
+  function handleManualDrop(e) {
+    e.preventDefault();
+    const files = e.dataTransfer.files;
+    if (files.length) {
+      const input = document.getElementById('manual-photos');
+      input.files = files;
+      updateManualPhotoPreview();
+    }
+  }
+  function updateManualPhotoPreview() {
+    const input = document.getElementById('manual-photos');
+    const preview = document.getElementById('manual-photo-preview');
+    if (input.files.length === 0) {
+      preview.classList.add('hidden');
+      return;
+    }
+    preview.classList.remove('hidden');
+    preview.innerHTML = Array.from(input.files).slice(0, 20).map((file, i) => {
+      const url = URL.createObjectURL(file);
+      return `<div class="relative group">
+        <img src="${url}" alt="Photo ${i+1}" class="w-full aspect-square object-cover rounded-lg">
+        <button type="button" onclick="this.parentElement.remove(); updateManualPhotoPreview()" class="absolute top-1 right-1 w-5 h-5 bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 text-xs">×</button>
+      </div>`;
+    }).join('');
+  }
+
+  // Initialize
+  document.addEventListener('DOMContentLoaded', () => {
+    loadTemplateCategories();
+    loadManualAccounts();
+  });
+
+  // Manual submission form handling (htmx is intercepted here to show SSE)
+  document.body.addEventListener('htmx:afterRequest', function(evt) {
+      if (evt.detail.elt.id === 'manual-form') {
+          const res = JSON.parse(evt.detail.xhr.response);
+          if (res.success) {
+              const accountId = document.getElementById('manual-account').value;
+              const progressContainer = document.getElementById('manual-upload-progress');
+              progressContainer.classList.remove('hidden');
+              document.getElementById('manual-upload-btn').disabled = true;
+              document.getElementById('manual-upload-btn').textContent = "Sedang Mengunggah...";
+
+              // WebSocket progress (no SSE!)
+              const cleanup = wsClient.on(`event:upload_${accountId}`, (data) => {
+                const bar = document.getElementById('manual-progress-bar');
+                const pct = document.getElementById('manual-progress-pct');
+                const txt = document.getElementById('manual-progress-text');
+
+                if (data.status === 'progress' || data.status === 'started') {
+                  const p = data.progress || 10;
+                  bar.style.width = p + '%';
+                  pct.textContent = p + '%';
+                  if (data.message) txt.textContent = data.message;
+                } else if (data.status === 'completed') {
+                  bar.style.width = '100%';
+                  pct.textContent = '100%';
+                  txt.textContent = data.message || 'Selesai!';
+                  showToast('Berhasil upload produk!', 'success');
+                  cleanup();
+                  document.getElementById('manual-upload-btn').disabled = false;
+                  document.getElementById('manual-upload-btn').textContent = "Upload Produk Lain";
+                }
+              });
+
+              wsClient.subscribe('upload_' + accountId);
+          }
+      }
+  });
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+</script>
+{% endblock %}

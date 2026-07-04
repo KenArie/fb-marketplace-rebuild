@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan{% endblock %}
+
+{% block extra_css %}
+<style>
+    .reports-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 16px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        margin-bottom: 16px;
+    }
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .filter-group label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        white-space: nowrap;
+    }
+    .filter-group select {
+        padding: 8px 12px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        color: var(--text-primary);
+        font-size: 13px;
+        min-width: 160px;
+    }
+    .period-tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--bg-tertiary);
+        padding: 3px;
+        border-radius: 6px;
+    }
+    .period-tab {
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+        cursor: pointer;
+        border: none;
+        background: none;
+        transition: all 0.15s;
+    }
+    .period-tab.active {
+        background: var(--primary);
+        color: white;
+    }
+    .period-tab:not(.active):hover {
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+    }
+    .export-buttons {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+    }
+    .btn-sm {
+        padding: 8px 16px;
+        font-size: 12px;
+    }
+    .chart-container {
+        position: relative;
+        height: 400px;
+        margin-top: 24px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 16px;
+    }
+    .reports-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .reports-table th, .reports-table td {
+        padding: 10px 12px;
+        text-align: left;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: middle;
+    }
+    .reports-table th {
+        background: var(--bg-secondary);
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.5px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    .reports-table tbody tr:hover {
+        background: var(--bg-hover);
+    }
+    .reports-table .thumb-img {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 4px;
+        background: var(--bg-tertiary);
+    }
+    .cron-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        color: #92400e;
+    }
+    .cron-banner.hidden { display: none; }
+    .cron-banner .btn {
+        padding: 8px 16px;
+        font-size: 12px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Laporan — Kelola Postingan</h1>
+        <p class="page-subtitle">Analisis performa listing, tren klik, dan export data</p>
+    </div>
+</div>
+
+<!-- Cron Banner -->
+<div id="cronBanner" class="cron-banner hidden" hx-get="/api/listings/status" hx-trigger="load, every 60s" hx-target="this">
+    <div class="flex items-center gap-3">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0">
+            <path d="M12 22v-5"></path>
+            <path d="M8.5 11.5l1.5-1.5"></path>
+            <path d="M16 10h2"></path>
+            <path d="M4 16v4"></path>
+            <path d="M16 22v-5"></path>
+            <circle cx="12" cy="12" r="9"></circle>
+        </svg>
+        <div>
+            <strong>⚠️ Laporan terbatas.</strong> Aktifkan cron job untuk:
+            <ul class="list-disc list-inside mt-1 text-sm ml-4">
+                <li>Klik harian &amp; tren ▲▼</li>
+                <li>Riwayat data harian</li>
+                <li>Chart &amp; export di Laporan</li>
+            </ul>
+        </div>
+        <button class="btn btn-primary" hx-get="/settings" hx-push-url="true">Aktifkan Cron Job</button>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="reports-filter">
+    <div class="filter-group period-group" id="periodGroup" style="display: none;">
+        <label>Periode:</label>
+        <div class="period-tabs" role="tablist" aria-label="Periode analisis">
+            <button class="period-tab active" role="tab" data-period="7d" hx-get="/api/listings/reports/listings" hx-trigger="click" hx-target="#reportsTableBody" hx-include="[name='cron_active']">7 Hari</button>
+            <button class="period-tab" role="tab" data-period="14d" hx-get="/api/listings/reports/listings" hx-trigger="click" hx-target="#reportsTableBody" hx-include="[name='cron_active']">14 Hari</button>
+            <button class="period-tab" role="tab" data-period="30d" hx-get="/api/listings/reports/listings" hx-trigger="click" hx-target="#reportsTableBody" hx-include="[name='cron_active']">30 Hari</button>
+        </div>
+        <input type="hidden" name="cron_active" value="true" id="cronActiveInput">
+    </div>
+    <div class="flex-1"></div>
+    <div class="export-buttons">
+        <a href="/api/listings/reports/export/csv" class="btn btn-secondary btn-sm" id="exportCsvBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-1"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Export CSV
+        </a>
+        <a href="/api/listings/reports/export/chart" class="btn btn-secondary btn-sm" id="exportChartBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-1"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path></svg>
+            Export Chart
+        </a>
+    </div>
+</div>
+
+<!-- Reports Table -->
+<div class="card overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="reports-table" id="reportsTable">
+            <thead>
+                <tr>
+                    <th class="w-12">Thumbnail</th>
+                    <th>Judul Listing</th>
+                    <th class="w-40 text-center">Leads</th>
+                    <th class="w-48 text-center">Klik</th>
+                    <th class="w-64 text-center">Trend</th>
+                </tr>
+            </thead>
+            <tbody id="reportsTableBody">
+                {% for item in report_data %}
+                <tr>
+                    <td>
+                        {% if item.thumbnail_path %}
+                        <img src="/static/{{ item.thumbnail_path }}" alt="" class="thumb-img" loading="lazy">
+                        {% else %}
+                        <div class="thumb-img flex items-center justify-center">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td class="title-cell">
+                        <span class="title-text">{{ item.title }}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="count-badge" style="color: {{ '#16a34a' if (item.leads_count or 0) > 0 else 'var(--text-muted)' }}">{{ item.leads_count or 0 }}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="count-badge">{{ item.insights_clicks or 0 }}</span>
+                    </td>
+                    <td class="text-center">
+                        {% set trend_val = item.trend_7d or 0 %}
+                        <span class="trend {{ 'up' if trend_val > 1 else ('down' if trend_val < -1 else 'neutral') }}">
+                            <span>{% if trend_val > 1 %}▲{% elif trend_val < -1 %}▼{% else %}—{% endif %}</span>
+                            <span>{{ trend_val|round(1) }}%</span>
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-8 text-muted">Tidak ada data</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Chart Section -->
+<div class="chart-container" id="chartContainer" style="display: none;">
+    <h3 class="text-lg font-semibold mb-4">Tren Klik (30 Hari)</h3>
+    <canvas id="clicksChart"></canvas>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Period tab handling
+    document.querySelectorAll('.period-tab').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.period-tab').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    // Check cron status and show/hide period tabs
+    async function checkCronStatus() {
+        try {
+            const resp = await fetch('/api/listings/status');
+            const data = await resp.json();
+            const banner = document.getElementById('cronBanner');
+            const periodGroup = document.getElementById('periodGroup');
+            const chartContainer = document.getElementById('chartContainer');
+
+            if (data.cron_active) {
+                banner.classList.add('hidden');
+                periodGroup.style.display = 'flex';
+                chartContainer.style.display = 'block';
+                loadChart();
+            } else {
+                banner.classList.remove('hidden');
+                periodGroup.style.display = 'none';
+                chartContainer.style.display = 'none';
+            }
+        } catch (e) {
+            console.error('Failed to check cron status:', e);
+        }
+    }
+
+    // Load chart data
+    async function loadChart() {
+        try {
+            const resp = await fetch('/api/listings/trend?period=30d');
+            const data = await resp.json();
+            renderChart(data.data);
+        } catch (e) {
+            console.error('Failed to load chart:', e);
+        }
+    }
+
+    // Render Chart.js line chart
+    function renderChart(trendData) {
+        const ctx = document.getElementById('clicksChart').getContext('2d');
+        if (window.clicksChart) {
+            window.clicksChart.destroy();
+        }
+
+        const labels = trendData.map(d => d.title.length > 20 ? d.title.substring(0, 20) + '...' : d.title);
+        const values = trendData.map(d => d.clicks);
+
+        window.clicksChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Klik Harian',
+                    data: values,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `Klik: ${ctx.raw}`
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Jumlah Klik' } },
+                    x: { title: { display: true, text: 'Listing' } }
+                }
+            }
+        });
+    }
+
+    // Initial check
+    document.addEventListener('DOMContentLoaded', checkCronStatus);
+</script>
+{% endblock %}

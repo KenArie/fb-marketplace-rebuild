@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% set active = 'apps' %}
+{% block title %}Apps Marketplace{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold">Apps Marketplace</h2>
+      <p class="text-slate-500 text-sm">Discover dan install aplikasi eksternal untuk extend fungsionalitas</p>
+    </div>
+    <button 
+      hx-get="/api/apps/new-modal" 
+      hx-target="#modal-container"
+      hx-swap="innerHTML"
+      class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 flex items-center gap-2"
+    >
+      <span>+</span> Tambah App Baru
+    </button>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    {% for stat in [('total', 'Total Apps', stats.total, 'blue'), 
+                    ('installed', 'Installed', stats.installed, 'green'),
+                    ('running', 'Running', stats.running, 'purple'),
+                    ('free', 'Gratis', stats.free, 'emerald'),
+                    ('paid', 'Berbayar', stats.paid, 'amber')] %}
+    <div class="bg-white rounded-xl border border-slate-200 p-4 text-center">
+      <p class="text-2xl font-bold text-{{ stat[3] }}-600">{{ stat[2] }}</p>
+      <p class="text-xs text-slate-500 mt-1">{{ stat[1] }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Category Tabs -->
+  <div class="bg-white rounded-xl border border-slate-200">
+    <div class="border-b border-slate-200 overflow-x-auto">
+      <nav class="flex gap-1 px-4" aria-label="App categories">
+        {% for cat_name, apps in categories.items() %}
+        <button 
+          class="category-tab px-4 py-3 text-sm font-medium border-b-2 transition-colors
+            {% if loop.first %}border-blue-500 text-blue-600{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}"
+          data-category="{{ cat_name }}"
+        >
+          {{ cat_name|replace('_', ' ')|title }} ({{ apps|length }})
+        </button>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <!-- Apps Grid -->
+    <div class="p-4">
+      <div id="apps-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for cat_name, apps in categories.items() %}
+        <div class="app-category" data-category="{{ cat_name }}" {% if not loop.first %}style="display:none"{% endif %}>
+          {% for app in apps %}
+          <div class="app-card bg-white rounded-xl border border-slate-200 p-4 hover:shadow-lg transition-shadow">
+            <div class="flex items-start gap-4">
+              <div class="w-14 h-14 rounded-xl bg-{{ app.color }}-100 flex items-center justify-center flex-shrink-0">
+                <span class="text-2xl">{{ app.icon }}</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-semibold text-slate-800 truncate">{{ app.name }}</h3>
+                  <span class="px-2 py-0.5 text-xs rounded-full
+                    {% if app.status == 'installed' %}bg-green-100 text-green-800
+                    {% elif app.status == 'running' %}bg-purple-100 text-purple-800
+                    {% else %}bg-slate-100 text-slate-600{% endif %}">
+                    {{ app.status|upper }}
+                  </span>
+                </div>
+                <p class="text-sm text-slate-600 mt-1 line-clamp-2">{{ app.description }}</p>
+                <div class="flex flex-wrap gap-1 mt-2">
+                  {% for tag in app.tags %}
+                  <span class="px-2 py-0.5 text-xs bg-slate-100 text-slate-600 rounded">{{ tag }}</span>
+                  {% endfor %}
+                  <span class="px-2 py-0.5 text-xs bg-{{ app.color }}-100 text-{{ app.color }}-800 rounded">{{ app.category|replace('_', ' ')|title }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+              {% if app.price > 0 %}
+              <span class="text-sm font-semibold text-blue-600">Rp {{ "{:,.0f}".format(app.price) }}</span>
+              {% else %}
+              <span class="text-sm font-semibold text-green-600">Gratis</span>
+              {% endif %}
+              <span class="text-xs text-slate-400">v{{ app.version }}</span>
+              <div class="flex-1"></div>
+              {% if app.status == 'available' %}
+              <button 
+                hx-post="/api/apps/{{ app.app_id }}/install"
+                hx-target="#modal-container"
+                hx-swap="innerHTML"
+                class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-blue-700"
+              >
+                Install
+              </button>
+              {% elif app.status == 'installed' %}
+              <button 
+                hx-post="/api/apps/{{ app.app_id }}/run"
+                hx-target="#modal-container"
+                hx-swap="innerHTML"
+                class="bg-green-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-green-700"
+              >
+                Jalankan
+              </button>
+              <button 
+                hx-post="/api/apps/{{ app.app_id }}/uninstall"
+                hx-confirm="Uninstall {{ app.name }}?"
+                hx-target="closest .app-card"
+                hx-swap="outerHTML"
+                class="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-red-700"
+              >
+                Uninstall
+              </button>
+              {% elif app.status == 'running' %}
+              <button 
+                hx-post="/api/apps/{{ app.app_id }}/stop"
+                class="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-red-700"
+              >
+                Stop
+              </button>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Container -->
+<div id="modal-container"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Category tabs
+  document.querySelectorAll('.category-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const cat = this.dataset.category;
+      
+      // Update tabs
+      document.querySelectorAll('.category-tab').forEach(b => {
+        b.classList.remove('border-blue-500', 'text-blue-600');
+        b.classList.add('border-transparent', 'text-slate-500');
+      });
+      this.classList.remove('border-transparent', 'text-slate-500');
+      this.classList.add('border-blue-500', 'text-blue-600');
+      
+      // Show/hide app categories
+      document.querySelectorAll('.app-category').forEach(el => {
+        el.style.display = (el.dataset.category === cat) ? 'block' : 'none';
+      });
+    });
+  });
+
+  // Modal handling
+  document.body.addEventListener('htmx:afterSwap', function(evt) {
+    if (evt.detail.target.id === 'modal-container') {
+      const firstInput = evt.detail.target.querySelector('input, select, textarea');
+      if (firstInput) firstInput.focus();
+    }
+  });
+
+  // Close modal on backdrop click
+  document.body.addEventListener('click', function(evt) {
+    if (evt.target.classList.contains('modal-backdrop')) {
+      document.getElementById('modal-container').innerHTML = '';
+    }
+  });
+
+  // Escape to close modal
+  document.addEventListener('keydown', function(evt) {
+    if (evt.key === 'Escape') {
+      document.getElementById('modal-container').innerHTML = '';
+    }
+  });
+</script>
+{% endblock %}

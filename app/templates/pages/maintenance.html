@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+{% set active = 'maintenance' %}
+{% block title %}Rawat Akun - FB Marketplace Manager{% endblock %}
+
+{% block extra_css %}
+<style>
+    .maintenance-dashboard {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    .account-warming-card {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 20px;
+        transition: all 0.2s;
+    }
+    .account-warming-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .account-warming-card.proxy-warning {
+        border-color: #fbbf24;
+        background: #fffbeb;
+    }
+    .warming-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+    }
+    .stat-item {
+        background: var(--bg-secondary);
+        border-radius: 12px;
+        padding: 16px;
+        text-align: center;
+    }
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .stat-label {
+        font-size: 12px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .progress-ring {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 12px;
+    }
+    .progress-ring-bg {
+        fill: none;
+        stroke: var(--border-color);
+        stroke-width: 4;
+    }
+    .progress-ring-fill {
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 4;
+        stroke-linecap: round;
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+        transition: stroke-dashoffset 0.5s ease;
+    }
+    .activity-timeline {
+        border-left: 2px solid var(--border-color);
+        padding-left: 20px;
+        margin-left: 10px;
+    }
+    .timeline-item {
+        position: relative;
+        padding-bottom: 24px;
+    }
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -26px;
+        top: 4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--primary);
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px var(--primary);
+    }
+    .timeline-item:last-child::before {
+        background: var(--text-muted);
+    }
+    .timeline-time {
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+    .timeline-action {
+        font-weight: 500;
+        color: var(--text-primary);
+    }
+    .timeline-details {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-top: 2px;
+    }
+    .config-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+    }
+    .config-item {
+        background: var(--bg-secondary);
+        border-radius: 8px;
+        padding: 12px 16px;
+    }
+    .config-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .config-value {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-muted);
+    }
+    .empty-state svg {
+        width: 64px;
+        height: 64px;
+        margin-bottom: 16px;
+        opacity: 0.4;
+    }
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .badge-running { background: #dcfce7; color: #166534; }
+    .badge-stopped { background: #f1f5f9; color: #475569; }
+    .badge-error { background: #fee2e2; color: #991b1b; }
+    .badge-warning { background: #fffbeb; color: #92400e; }
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .modal-content {
+        background: white;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 480px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    .slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--border-color);
+        outline: none;
+    }
+    .slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--primary);
+        cursor: pointer;
+        transition: transform 0.15s;
+    }
+    .slider::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .slider-value {
+        font-weight: 600;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 768px) {
+        .maintenance-dashboard { padding: 0 12px; }
+        .account-warming-card { padding: 16px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="maintenance-dashboard">
+    <!-- Header -->
+    <div class="page-header mb-8">
+        <div class="flex items-center justify-between flex-wrap gap-4 mb-4">
+            <div>
+                <h1 class="page-title">Rawat Akun - Social Warming</h1>
+                <p class="page-subtitle">Simulasi aktivitas manusia untuk menjaga akun terlihat natural & menghindari checkpoint</p>
+            </div>
+            <button id="btn-create-warming-job"
+                    hx-get="/api/scheduler/new-modal?type=rawat_akun"
+                    hx-target="#modal-container"
+                    hx-swap="innerHTML"
+                    class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-emerald-700 flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Buat Jadwal Otomatis
+            </button>
+        </div>
+
+        <!-- Global Stats -->
+        <div class="warming-stats-grid mb-6">
+            <div class="stat-item">
+                <svg class="progress-ring" viewBox="0 0 60 60">
+                    <circle class="progress-ring-bg" cx="30" cy="30" r="26"></circle>
+                    <circle class="progress-ring-fill" cx="30" cy="30" r="26" id="global-health-ring" stroke-dasharray="163.36" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="stat-label">Rata-rata Health</div>
+                <div class="stat-value" id="global-health-value">{{ "%d"|format(avg_health) }}%</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value text-blue-600" id="accounts-running">{{ accounts_running }}</div>
+                <div class="stat-label">Akun Running</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value text-emerald-600" id="jobs-enabled">{{ jobs_enabled }}</div>
+                <div class="stat-label">Jadwal Aktif</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value text-amber-600" id="sessions-today">{{ sessions_today }}</div>
+                <div class="stat-label">Sesi Hari Ini</div>
+            </div>
+        </div>
+
+        <!-- Proxy Warning Banner -->
+        {% if accounts_without_proxy > 0 %}
+        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6" role="alert">
+            <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.36 0L3.34 16.5c-.77 1.333.192 3 1.732 3h13.32c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.36 0z"></path>
+                </svg>
+                <div class="flex-1">
+                    <h4 class="font-medium text-yellow-800">{{ accounts_without_proxy }} akun tanpa proxy</h4>
+                    <p class="text-sm text-yellow-700 mt-1">Rawat akun tanpa proxy berisiko tinggi (checkpoint/banned). Set proxy static di halaman Profil Akun.</p>
+                </div>
+                <a href="/accounts" class="btn btn-sm btn-yellow">Kelola Proxy</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Accounts Grid -->
+    <section class="mb-8">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            Akun &amp; Status Warming
+        </h2>
+        
+        {% if accounts %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+            {% for account in accounts %}
+            <div class="account-warming-card {% if not account.proxy_host or account.proxy_type == 'none' %}proxy-warning{% endif %}" data-account-id="{{ account.id }}">
+                <!-- Header -->
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-lg">
+                            {{ account.name[0].upper() }}
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-slate-800">{{ account.name }}</h3>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="badge badge-{{ 'running' if account.status == 'running' else 'error' if account.status == 'error' else 'stopped' }}">
+                                    {{ account.status|upper }}
+                                </span>
+                                {% if account.proxy_type != 'none' and account.proxy_host %}
+                                <span class="badge badge-blue">Proxy: {{ account.proxy_type }}</span>
+                                {% else %}
+                                <span class="badge badge-warning">No Proxy</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-bold text-emerald-600">{{ account.health_score }}%</div>
+                        <div class="text-xs text-slate-500">Health Score</div>
+                    </div>
+                </div>
+
+                <!-- Quick Config Display -->
+                <div class="config-grid mb-4 p-3 bg-slate-50 rounded-lg">
+                    <div class="config-item">
+                        <div class="config-label">Max Aksi/Sesi</div>
+                        <div class="config-value">{{ account.rawat_akun_config.max_actions_per_session if account.rawat_akun_config else 50 }}</div>
+                    </div>
+                    <div class="config-item">
+                        <div class="config-label">Max Durasi</div>
+                        <div class="config-value">{{ account.rawat_akun_config.max_duration_minutes if account.rawat_akun_config else 30 }} menit</div>
+                    </div>
+                    <div class="config-item">
+                        <div class="config-label">Delay Range</div>
+                        <div class="config-value">{{ account.rawat_akun_config.min_delay_seconds if account.rawat_akun_config else 10 }}-{{ account.rawat_akun_config.max_delay_seconds if account.rawat_akun_config else 60 }}s</div>
+                    </div>
+                    <div class="config-item">
+                        <div class="config-label">Last Warming</div>
+                        <div class="config-value text-slate-500">{{ account.last_warming_at[:16] if account.last_warming_at else 'Belum pernah' }}</div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-2">
+                    {% if account.status == 'stopped' %}
+                    <button 
+                        hx-post="/api/accounts/{{ account.id }}/browser/start"
+                        hx-target="closest .account-warming-card"
+                        hx-swap="outerHTML"
+                        hx-on::after-request="if (event.detail.xhr.status >= 400) { showToast('Gagal start browser: ' + (event.detail.xhr.response?.detail || 'Error'), 'error'); } else { showToast('Browser started', 'success'); }"
+                        class="flex-1 bg-emerald-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-emerald-700 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12c0 4.97-4.03 9-9 9S3 16.97 3 12 7.03 3 12 3s9 4.03 9 9z"></path></svg>
+                        Start Browser
+                    </button>
+                    {% else %}
+                    <button 
+                        hx-post="/api/accounts/{{ account.id }}/browser/stop"
+                        hx-target="closest .account-warming-card"
+                        hx-swap="outerHTML"
+                        class="flex-1 bg-slate-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-slate-700 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
+                        Stop Browser
+                    </button>
+                    {% endif %}
+                    
+                    <button 
+                        hx-get="/api/accounts/{{ account.id }}/rawat-akun/start-modal"
+                        hx-target="#modal-container"
+                        hx-swap="innerHTML"
+                        class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-blue-700 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        Mulai Rawat
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <p class="text-lg">Belum ada akun</p>
+            <p class="text-sm mt-1">Tambahkan akun FB di <a href="/accounts" class="text-blue-600 hover:underline">Profil Akun</a> untuk memulai Rawat Akun</p>
+            <a href="/accounts" class="mt-4 inline-block bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">Tambah Akun Pertama</a>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Warming History / Scheduler Jobs -->
+    <section class="mb-8">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Riwayat Sesi Warming (dari Scheduler)
+            </h2>
+            <a href="/scheduler" class="text-sm text-blue-600 hover:underline">Kelola Jadwal →</a>
+        </div>
+        
+        <div id="warming-history" class="activity-timeline">
+            {% if warming_history %}
+                {% for session in warming_history %}
+                <div class="timeline-item">
+                    <div class="timeline-time">{{ session.started_at[:19] if session.started_at else '-' }} WIB</div>
+                    <div class="timeline-action">{{ session.account_name }} - {{ session.job_name }}</div>
+                    <div class="timeline-details">
+                        Aksi: {{ session.actions_count }} | Scroll: {{ session.scrolls }} | Like: {{ session.likes }} | Reels: {{ session.reels_watched }} | Durasi: {{ session.duration_seconds }}s
+                        {% if session.success %}<span class="ml-2 text-green-600">✓ Selesai</span>{% else %}<span class="ml-2 text-red-600">✗ Gagal</span>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state" style="padding: 40px 20px; border-left: none; margin-left: 0;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 6v6l4 2"></path>
+                    </svg>
+                    <p>Belum ada riwayat sesi warming</p>
+                    <p class="text-sm mt-1">Jadwal Rawat Akun akan muncul di sini setelah dijalankan</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Quick Settings Reference -->
+    <section class="bg-slate-50 rounded-2xl p-6">
+        <h3 class="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            Referensi Pengaturan Humanisasi (Default)
+        </h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Probabilitas Like</div>
+                <div class="font-bold text-rose-600">20%</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Probabilitas Reaction</div>
+                <div class="font-bold text-pink-600">10%</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Probabilitas Comment</div>
+                <div class="font-bold text-purple-600">5%</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Tonton Reels</div>
+                <div class="font-bold text-amber-600">30%</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Lihat Story</div>
+                <div class="font-bold text-blue-600">20%</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Kunjungi Profil</div>
+                <div class="font-bold text-indigo-600">10%</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Delay Antara Aksi</div>
+                <div class="font-bold text-slate-700">10-60 detik</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-slate-500 text-xs mb-1">Max Aksi / Sesi</div>
+                <div class="font-bold text-slate-700">50</div>
+            </div>
+        </div>
+        <p class="text-xs text-slate-500 mt-4 text-center">Pengaturan bisa dikustomisasi per akun via modal "Mulai Rawat Akun" atau di Jadwal Otomatis.</p>
+    </section>
+</div>
+
+<!-- Modal Container -->
+<div id="modal-container"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Animate progress rings on load
+    document.addEventListener('DOMContentLoaded', function() {
+        const globalHealth = {{ avg_health or 0 }};
+        const ring = document.getElementById('global-health-ring');
+        if (ring) {
+            const circumference = 163.36;
+            const offset = circumference * (1 - globalHealth / 100);
+            ring.style.strokeDashoffset = offset;
+        }
+    });
+
+    // SSE connection for real-time warming updates (if available)
+    // This would connect to scheduler events
+    
+    // HTMX event listeners for modals
+    document.body.addEventListener('htmx:afterSwap', function(evt) {
+        if (evt.detail.target.id === 'modal-container') {
+            const firstInput = evt.detail.target.querySelector('input, select, textarea');
+            if (firstInput) firstInput.focus();
+        }
+    });
+
+    document.body.addEventListener('click', function(evt) {
+        if (evt.target.classList.contains('modal-backdrop')) {
+            const modal = document.getElementById('modal-container');
+            if (modal) modal.innerHTML = '';
+        }
+    });
+
+    document.addEventListener('keydown', function(evt) {
+        if (evt.key === 'Escape') {
+            const modal = document.getElementById('modal-container');
+            if (modal) modal.innerHTML = '';
+        }
+    });
+</script>
+{% endblock %}

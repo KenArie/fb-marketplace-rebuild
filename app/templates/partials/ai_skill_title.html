@@ -1,0 +1,49 @@
+<!-- Skill: Generate Title -->
+<div style="flex:1;display:flex;flex-direction:column">
+    <form id="form-generate_title" onsubmit="event.preventDefault(); executeSkill('generate_title', 'form-generate_title')">
+        <div class="form-group">
+            <label class="form-label">Nama Produk *</label>
+            <input type="text" class="form-input" name="product_name" required placeholder="Contoh: iPhone 13 Pro Max 256GB">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Kategori</label>
+                <input type="text" class="form-input" name="category" placeholder="Elektronik > Ponsel">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Brand</label>
+                <input type="text" class="form-input" name="brand" placeholder="Apple">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Kondisi</label>
+                <select class="form-select" name="condition">
+                    <option value="Baru">Baru</option>
+                    <option value="Bekas - Seperti Baru">Bekas - Seperti Baru</option>
+                    <option value="Bekas - Baik">Bekas - Baik</option>
+                    <option value="Bekas - Fair">Bekas - Fair</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Maks Panjang</label>
+                <input type="number" class="form-input" name="max_length" value="100" min="50" max="100">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Keywords (opsional, JSON array atau koma)</label>
+            <input type="text" class="form-input" name="keywords" placeholder='["gaming", "5G", "120Hz"] atau gaming, 5G, 120Hz'>
+            <div class="form-help">Gunakan format JSON array atau pisahkan dengan koma</div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" id="btn-generate_title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                <path d="M2 17l10 5 10-5"></path>
+                <path d="M2 12l10 5 10-5"></path>
+            </svg>
+            Generate Title
+        </button>
+    </form>
+
+    <div id="result-generate_title" style="display:none"></div>
+</div>

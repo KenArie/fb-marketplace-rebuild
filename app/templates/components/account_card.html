@@ -1,0 +1,167 @@
+{# Account Card Component #}
+{% if account %}
+<div class="account-card bg-white rounded-xl border border-slate-200 hover:shadow-lg transition-shadow" data-account-id="{{ account.id }}">
+  <div class="border-b border-slate-200 px-4 py-3 flex justify-between items-start">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg">
+        {{ account.name[0].upper() }}
+      </div>
+      <div>
+        <h3 class="font-semibold text-slate-800">{{ account.name }}</h3>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+          {% if account.status == 'running' %}bg-green-100 text-green-800
+          {% elif account.status == 'error' %}bg-red-100 text-red-800
+          {% else %}bg-slate-100 text-slate-600{% endif %}">
+          {{ account.status|upper }}
+        </span>
+      </div>
+    </div>
+    <div class="dropdown relative">
+      <button class="p-1 rounded hover:bg-slate-100" onclick="toggleDropdown(this)">
+        <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+        </svg>
+      </button>
+      <div class="dropdown-menu absolute right-0 mt-1 w-48 bg-white rounded-md shadow-lg border border-slate-200 py-1 hidden z-60 overflow-visible">
+        <button 
+          hx-get="/api/accounts/{{ account.id }}/edit-modal"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+          Edit
+        </button>
+        <button 
+          hx-get="/api/accounts/{{ account.id }}/cookies/status-modal"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 10h14"></path></svg>
+          Status Cookie
+        </button>
+        {% if account.status == 'stopped' %}
+        <button 
+          hx-post="/api/accounts/{{ account.id }}/browser/start"
+          hx-target="closest .account-card"
+          hx-swap="outerHTML"
+          hx-disabled-elt="this"
+          hx-on::after-request="if (event.detail.xhr.status >= 400) { showToast('Gagal start browser: ' + (event.detail.xhr.response?.detail || 'Error'), 'error'); this.disabled = false; } else { showToast('Browser started', 'success'); }"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12c0 4.97-4.03 9-9 9S3 16.97 3 12 7.03 3 12 3s9 4.03 9 9z"></path></svg>
+          Start Browser
+        </button>
+        {% else %}
+        <button 
+          hx-post="/api/accounts/{{ account.id }}/browser/stop"
+          hx-target="closest .account-card"
+          hx-swap="outerHTML"
+          hx-disabled-elt="this"
+          hx-on::after-request="if (event.detail.xhr.status >= 400) { showToast('Gagal stop browser: ' + (event.detail.xhr.response?.detail || 'Error'), 'error'); this.disabled = false; } else { showToast('Browser stopped', 'success'); }"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
+          Stop Browser
+        </button>
+        {% endif %}
+        {% if account.status == 'stopped' %}
+        <button 
+          hx-get="/api/accounts/{{ account.id }}/login-modal"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4 4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v2"></path></svg>
+          Login Manual
+        </button>
+        {% else %}
+        <button 
+          hx-get="/api/accounts/{{ account.id }}/login-modal"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4 4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v2"></path></svg>
+          Re-Login Manual
+        </button>
+        {% endif %}
+        <button 
+          hx-get="/api/accounts/{{ account.id }}/rawat-akun/start"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          Mulai Rawat Akun
+        </button>
+        <button 
+          hx-post="/api/accounts/{{ account.id }}/cookies/export"
+          hx-target="#toast-container"
+          hx-on::after-request="if (event.detail.xhr.status >= 400) { showToast('Gagal export cookies: ' + (event.detail.xhr.response?.detail || 'Error'), 'error'); } else { showToast('Cookies exported', 'success'); }"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Export Cookies
+        </button>
+        <button 
+          hx-get="/api/accounts/{{ account.id }}/cookies/import-modal"
+          hx-target="#modal-container"
+          hx-swap="innerHTML"
+          class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+          Import Cookies
+        </button>
+        <hr class="my-1 border-slate-200">
+        <button 
+          hx-delete="/api/accounts/{{ account.id }}"
+          hx-target="closest .account-card"
+          hx-swap="outerHTML"
+          hx-on::before-request="if (!confirmDelete('{{ account.name }}', {{ account.id }})) { return false; }"
+          hx-on::after-request="if (event.detail.xhr.status === 404) { showToast('Akun sudah tidak ditemukan (mungkin sudah dihapus)', 'error'); window.location.reload(); } else if (event.detail.xhr.status >= 400) { showToast('Gagal menghapus: ' + (event.detail.xhr.response?.detail || 'Error'), 'error'); } else { showToast('Akun berhasil dihapus', 'success'); }"
+          class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+          Hapus Akun
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-4 space-y-3">
+    <div class="grid grid-cols-2 gap-3 text-sm">
+      <div class="bg-slate-50 rounded-lg p-3">
+        <p class="text-slate-500 text-xs">CDP Port</p>
+        <p class="font-mono font-medium">{{ account.cdp_port }}</p>
+      </div>
+      <div class="bg-slate-50 rounded-lg p-3">
+        <p class="text-slate-500 text-xs">Health Score</p>
+        <p class="font-medium text-{{ 'green' if account.health_score >= 80 else 'yellow' if account.health_score >= 50 else 'red' }}-600">{{ account.health_score }}%</p>
+      </div>
+      <div class="bg-slate-50 rounded-lg p-3">
+        <p class="text-slate-500 text-xs">Proxy</p>
+        <p class="font-medium capitalize">{{ account.proxy_type }}</p>
+      </div>
+      <div class="bg-slate-50 rounded-lg p-3">
+        <p class="text-slate-500 text-xs">Browser</p>
+        <p class="font-medium {% if account.status == 'running' %}text-green-600{% else %}text-slate-600{% endif %}">
+          {{ 'Running' if account.status == 'running' else 'Stopped' }}
+        </p>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-100 pt-3 space-y-2">
+      <div class="flex justify-between text-sm">
+        <span class="text-slate-500">Listing Aktif</span>
+        <span class="font-medium">0</span>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-slate-500">Pesan Baru</span>
+        <span class="font-medium text-blue-600">0</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

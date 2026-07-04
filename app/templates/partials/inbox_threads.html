@@ -1,0 +1,46 @@
+{% for thread in threads %}
+<div class="thread-item flex gap-3 cursor-pointer border border-transparent relative {% if thread['unread_count'] > 0 %}unread{% endif %}" 
+     data-thread-id="{{ thread['thread_id'] }}" 
+     data-account-id="{{ thread.get('account_id') or account_id or '' }}"
+     data-buyer-name="{{ thread.get('buyer_name') or thread.get('buyers') or '' }}"
+     data-last-msg="{{ thread.get('contents') or '' }}"
+     data-last-time="{{ thread.get('last_msg_time') or '' }}"
+     data-listing-title="{{ thread.get('listing_title') or '' }}"
+     data-fb-listing-id="{{ thread.get('fb_listing_id') or '' }}"
+     onclick="selectThread('{{ thread['thread_id'] }}', this, {{ thread.get('account_id') or account_id or 0 }})">
+    <div class="thread-avatar flex-shrink-0">
+        {% if thread.get('buyer_avatar') %}
+        <img src="{{ thread['buyer_avatar'] }}" alt="{{ thread.get('buyer_name') or '' }}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.innerHTML='{{ (thread.get('buyer_name') or thread.get('buyers') or '?')[0].upper() }}';">
+        {% else %}
+        {{ (thread.get('buyer_name') or thread.get('buyers') or '?')[0].upper() }}
+        {% endif %}
+    </div>
+    <div class="thread-info flex-1 min-w-0">
+        <div class="thread-top flex justify-between items-baseline gap-2">
+            <span class="thread-name truncate">{{ thread.get('buyer_name') or thread.get('buyers') or 'Unknown' }}</span>
+            <span class="thread-time flex-shrink-0" data-iso="{{ thread.get('last_msg_time') or '' }}">{{ (thread.get('last_msg_time') or '')[:16] }}</span>
+        </div>
+        <div class="thread-preview flex items-center gap-2">
+            <span class="thread-last-msg text-sm truncate">{{ thread.get('contents') or 'No messages' }}</span>
+            {% if thread['unread_count'] > 0 %}
+            <span class="thread-unread-badge min-w-[5px] h-[5px] rounded-full bg-[#0084ff] flex-shrink-0"></span>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Thread More Options Button -->
+    <button class="thread-more-btn absolute right-2 top-2 w-7 h-7 rounded-full bg-white/80 hover:bg-slate-100 flex items-center justify-center transition-all shadow-sm z-10" 
+            onclick="event.stopPropagation(); showThreadMenu(event, '{{ thread['thread_id'] }}', {{ thread.get('account_id') or account_id or 0 }})"
+            title="Opsi lainnya">
+        <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+    </button>
+{% else %}
+<div class="empty-thread-list">
+    <div class="empty-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+    </div>
+    <h3>Tidak ada percakapan</h3>
+    <p>Klik "Sync Inbox" untuk memuat percakapan</p>
+</div>
+{% endfor %}

@@ -1,0 +1,83 @@
+{% if listings %}
+{% for lst in listings %}
+<div class="mp-card" id="card-{{ lst.fb_listing_id }}"
+     data-fb-id="{{ lst.fb_listing_id }}"
+     data-account-id="{{ account_id }}">
+
+  <!-- Image -->
+  {% if lst.image_url %}
+  <img class="mp-card-image" src="{{ lst.image_url }}" alt="{{ lst.title }}" loading="lazy"
+       onerror="this.style.background='#e4e6eb'; this.style.height='180px';">
+  {% else %}
+  <div class="mp-card-image" style="display:flex; align-items:center; justify-content:center; background:#e4e6eb;">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="#bcc0c4"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+  </div>
+  {% endif %}
+
+  <!-- Content -->
+  <div class="mp-card-content" style="padding:12px;">
+    <div class="mp-card-price" style="font-weight:600; font-size:16px;">{{ lst.price or "—" }}</div>
+    <div class="mp-card-title" title="{{ lst.title }}" style="font-size:14px; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ lst.title or "(Judul tidak tersedia)" }}</div>
+    {% if lst.date_str %}
+    <div style="font-size:12px; color:#65676b; margin-bottom:4px;">Ditawarkan pada {{ lst.date_str }}</div>
+    {% endif %}
+    
+    <div style="font-size:12px; color:#65676b; margin-bottom:8px; display:flex; gap:12px;">
+      <span title="Klik tawaran">👀 {{ lst.clicks }} klik tawaran</span>
+      {% if lst.leads %}<span title="Prospek/Pesan">💬 {{ lst.leads }} prospek</span>{% endif %}
+    </div>
+
+    <div class="mp-card-meta" style="margin-bottom:12px;">
+      <!-- Status badge -->
+      {% if lst.status == "terjual" %}
+        <span class="mp-card-status status-sold">Terjual</span>
+      {% elif lst.status == "menunggu" %}
+        <span class="mp-card-status status-pending">Menunggu</span>
+      {% elif lst.status == "kedaluwarsa" %}
+        <span class="mp-card-status" style="background:#f0f0f0; color:#666;">Kedaluwarsa</span>
+      {% else %}
+        <span class="mp-card-status status-active">Aktif</span>
+      {% endif %}
+
+      <!-- Open on FB -->
+      {% if lst.listing_url %}
+      <a href="{{ lst.listing_url }}" target="_blank"
+         style="color:#1877f2; font-size:12px; text-decoration:none;">↗ FB</a>
+      {% endif %}
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="mp-card-actions" style="display:flex; gap:8px; align-items:center;">
+      {% if lst.status != "terjual" %}
+      <button class="mp-action-btn" style="flex:1; background:#e4e6eb; color:#050505; border:none; padding:8px; border-radius:6px; font-weight:600; cursor:pointer;"
+              onclick="mirrorAction('sold', '{{ lst.fb_listing_id }}', {{ account_id }}, '{{ lst.title|replace("'", "\\'") }}')"
+              title="Tandai sebagai terjual">Tandai sebagai terjual</button>
+      {% else %}
+      <button class="mp-action-btn" style="flex:1; background:#e4e6eb; color:#050505; border:none; padding:8px; border-radius:6px; font-weight:600; cursor:pointer;"
+              onclick="mirrorAction('available', '{{ lst.fb_listing_id }}', {{ account_id }}, '{{ lst.title|replace("'", "\\'") }}')"
+              title="Tandai sebagai tersedia">Tandai sebagai tersedia</button>
+      {% endif %}
+
+      <div style="position:relative;">
+        <button class="mp-action-btn" style="background:#e4e6eb; color:#050505; border:none; padding:8px 12px; border-radius:6px; font-weight:800; cursor:pointer;"
+                onclick="toggleMirrorDropdown('{{ lst.fb_listing_id }}')" title="Opsi lainnya">...</button>
+        
+        <div id="dropdown-{{ lst.fb_listing_id }}" class="mp-dropdown-menu" style="display:none; position:absolute; right:0; top:36px; background:#fff; border-radius:8px; box-shadow:0 2px 12px rgba(0,0,0,0.2); z-index:10; min-width:200px; padding:8px 0; border:1px solid #ddd;">
+           <a href="javascript:void(0)" onclick="mirrorAction('edit', '{{ lst.fb_listing_id }}', {{ account_id }}, '{{ lst.title|replace("'", "\\'") }}'); toggleMirrorDropdown('{{ lst.fb_listing_id }}')" style="display:block; padding:8px 16px; color:#050505; text-decoration:none;">Edit tawaran</a>
+           <a href="javascript:void(0)" onclick="mirrorAction('pending', '{{ lst.fb_listing_id }}', {{ account_id }}, '{{ lst.title|replace("'", "\\'") }}'); toggleMirrorDropdown('{{ lst.fb_listing_id }}')" style="display:block; padding:8px 16px; color:#050505; text-decoration:none;">Tandai sebagai menunggu</a>
+           <a href="javascript:void(0)" onclick="mirrorAction('refresh', '{{ lst.fb_listing_id }}', {{ account_id }}, '{{ lst.title|replace("'", "\\'") }}'); toggleMirrorDropdown('{{ lst.fb_listing_id }}')" style="display:block; padding:8px 16px; color:#050505; text-decoration:none;">Perbarui di Marketplace</a>
+           <div style="height:1px; background:#ddd; margin:4px 0;"></div>
+           <a href="javascript:void(0)" onclick="confirmMirrorDelete('{{ lst.fb_listing_id }}', {{ account_id }}, '{{ lst.title|replace("'", "\\'") }}'); toggleMirrorDropdown('{{ lst.fb_listing_id }}')" style="display:block; padding:8px 16px; color:#e41e3f; text-decoration:none; font-weight:bold;">Hapus tawaran</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div style="grid-column: 1/-1; text-align:center; padding:60px 20px; color:#65676b;">
+  <svg width="64" height="64" viewBox="0 0 24 24" fill="#ccc" style="margin-bottom:16px;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg>
+  <p>Tidak ada listing yang ditemukan di halaman FB saat ini.</p>
+  <p style="font-size:12px;">Pastikan browser akun sedang berjalan dan sudah login ke Facebook.</p>
+</div>
+{% endif %}

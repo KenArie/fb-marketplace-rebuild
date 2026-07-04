@@ -1,0 +1,212 @@
+INFO:     Started server process [52404]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8501 (Press CTRL+C to quit)
+INFO:     127.0.0.1:52160 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     ('127.0.0.1', 50974) - "WebSocket /ws/events" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:50982 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42418 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     ('127.0.0.1', 42424) - "WebSocket /ws/events" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:36740 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44372 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38034 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38034 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41052 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44666 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43036 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49978 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53860 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53868 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53868 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45260 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45260 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44458 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44458 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45726 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45726 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54072 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54072 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36820 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36820 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36712 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44064 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44064 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48252 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35770 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47414 - "GET /api/listings/scrape-all HTTP/1.1" 200 OK
+Scrape error on Ndaru L: object dict can't be used in 'await' expression
+Traceback (most recent call last):
+  File "/home/abu/Project Env/fb-marketplace-dashboard/app/routers/listings.py", line 472, in generate_all_events
+    acct_listings = await listing_service.scrape_all_listings(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/abu/Project Env/fb-marketplace-dashboard/app/services/listing_service.py", line 58, in scrape_all_listings
+    return await self._scrape_all_listings_internal(account_id, progress_callback)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/abu/Project Env/fb-marketplace-dashboard/app/services/listing_service.py", line 139, in _scrape_all_listings_internal
+    await progress_callback({"status": "loading", "progress": 0, "message": f"Starting browser for {account.name}..."})
+TypeError: object dict can't be used in 'await' expression
+
+Scrape error on heesyam: object dict can't be used in 'await' expression
+Traceback (most recent call last):
+  File "/home/abu/Project Env/fb-marketplace-dashboard/app/routers/listings.py", line 472, in generate_all_events
+    acct_listings = await listing_service.scrape_all_listings(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/abu/Project Env/fb-marketplace-dashboard/app/services/listing_service.py", line 58, in scrape_all_listings
+    return await self._scrape_all_listings_internal(account_id, progress_callback)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/abu/Project Env/fb-marketplace-dashboard/app/services/listing_service.py", line 139, in _scrape_all_listings_internal
+    await progress_callback({"status": "loading", "progress": 0, "message": f"Starting browser for {account.name}..."})
+TypeError: object dict can't be used in 'await' expression
+
+INFO:     127.0.0.1:47414 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35546 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58408 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58066 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58066 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35956 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54240 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40760 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59276 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47944 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35686 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35686 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47932 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60980 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60210 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46230 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54862 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42394 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42394 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50240 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41804 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57682 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51090 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36656 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37318 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37318 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56726 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54144 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55374 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33206 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56004 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46964 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46964 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48348 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51282 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46282 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50670 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39650 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47422 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47422 - "GET /api/accounts/status HTTP/1.1" 200 OK
+SLOW: GET /api/accounts/status took 156ms (status=200)
+INFO:     127.0.0.1:43894 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43972 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46422 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37274 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53692 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46316 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46320 - "GET /api/accounts/status HTTP/1.1" 200 OK
+SLOW: GET /listings took 705ms (status=200)
+INFO:     127.0.0.1:46316 - "GET /listings HTTP/1.1" 200 OK
+INFO:     connection closed
+INFO:     ('127.0.0.1', 46324) - "WebSocket /ws/events" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:46316 - "GET /api/listings?period=7d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46316 - "GET /api/notifications?unread_only=false&limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46320 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46316 - "GET /api/listings/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33498 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43288 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38466 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59146 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51668 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34258 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34258 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51162 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53284 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37044 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56772 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39558 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51262 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51262 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51236 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43208 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59872 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39376 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42322 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40042 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40042 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44434 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42726 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55598 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54884 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36640 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54200 - "GET /api/listings/scrape?account_id=17 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54206 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54206 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39104 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45354 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34438 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39738 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50878 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53676 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53676 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60112 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59678 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41184 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44702 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57142 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48050 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48050 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58178 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48102 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51136 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42894 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46842 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58470 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58470 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51598 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37032 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57988 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60384 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56802 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41100 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41100 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60038 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53508 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57768 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52234 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51666 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53360 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53360 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34416 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54676 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41706 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50388 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37442 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34368 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34368 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37778 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39032 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37846 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55406 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38446 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47146 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47146 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36938 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57818 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41218 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59960 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41300 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52198 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52198 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60944 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46332 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46822 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58938 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35040 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52954 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52954 - "GET /api/accounts/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57208 - "GET /api/accounts/status HTTP/1.1" 200 OK

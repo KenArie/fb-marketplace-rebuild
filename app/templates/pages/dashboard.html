@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% set active = 'dashboard' %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white rounded-xl p-4 border border-slate-200">
+    <div class="text-sm text-slate-500 mb-1">Total Akun</div>
+    <div class="text-2xl font-bold" id="stat-accounts">0</div>
+    <div class="text-xs text-slate-400" id="stat-accounts-online">0 online</div>
+  </div>
+  <div class="bg-white rounded-xl p-4 border border-slate-200">
+    <div class="text-sm text-slate-500 mb-1">Listing Aktif</div>
+    <div class="text-2xl font-bold" id="stat-listings">0</div>
+    <div class="text-xs text-slate-400" id="stat-listings-detail">0 draft, 0 aktif</div>
+  </div>
+  <div class="bg-white rounded-xl p-4 border border-slate-200">
+    <div class="text-sm text-slate-500 mb-1">Pesan Hari Ini</div>
+    <div class="text-2xl font-bold" id="stat-messages">0</div>
+    <div class="text-xs text-slate-400" id="stat-messages-unread">0 belum dibaca</div>
+  </div>
+  <div class="bg-white rounded-xl p-4 border border-slate-200">
+    <div class="text-sm text-slate-500 mb-1">Browser Berjalan</div>
+    <div class="text-2xl font-bold" id="stat-browsers">0</div>
+    <div class="text-xs text-slate-400" id="stat-ram">0 GB estimasi</div>
+  </div>
+</div>
+
+<div class="flex flex-wrap gap-3 mb-6">
+  <a href="/upload" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700">+ Upload Produk</a>
+  <a href="/accounts" class="bg-white border border-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-50">Kelola Akun</a>
+  <a href="/inbox" class="bg-white border border-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-50">Cek Pesan</a>
+  <a href="/maintenance" class="bg-white border border-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-50">Rawat Akun</a>
+  <a href="/streaming" class="bg-white border border-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-50">Live View</a>
+</div>
+
+<!-- Recent Activity -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200">
+    <div class="p-4 border-b border-slate-100 flex justify-between items-center">
+      <div class="font-semibold">Aktivitas Terbaru</div>
+      <a href="/listings" class="text-sm text-blue-600 hover:underline">Lihat semua</a>
+    </div>
+    <div class="divide-y divide-slate-100" id="recent-activity">
+      <div class="p-4 text-center text-slate-400 text-sm">Memuat...</div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200">
+    <div class="p-4 border-b border-slate-100 flex justify-between items-center">
+      <div class="font-semibold">Akun Perlu Perhatian</div>
+      <a href="/accounts" class="text-sm text-blue-600 hover:underline">Lihat semua</a>
+    </div>
+    <div class="divide-y divide-slate-100" id="attention-accounts">
+      <div class="p-4 text-center text-slate-400 text-sm">Memuat...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Account Table -->
+<div class="bg-white rounded-xl border border-slate-200">
+  <div class="p-4 border-b border-slate-100 flex justify-between items-center">
+    <div class="font-semibold">Status Akun</div>
+    <a href="/accounts" class="text-sm text-blue-600 hover:underline">Kelola semua</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-slate-500">
+        <tr>
+          <th class="text-left p-3">Akun</th>
+          <th class="text-left p-3">Status</th>
+          <th class="p-3">Listing</th>
+          <th class="p-3">Pesan</th>
+          <th class="p-3">Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="account-table">
+        <tr><td colspan="5" class="p-8 text-center text-slate-400">Memuat...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Load dashboard stats
+  async function loadDashboardStats() {
+    try {
+      const response = await fetch('/api/dashboard/stats');
+      const d = await response.json();
+      
+      const el = (id) => document.getElementById(id);
+      if (el('stat-accounts')) el('stat-accounts').textContent = d.account_count || 0;
+      if (el('stat-accounts-online')) el('stat-accounts-online').textContent = `${d.running_browsers || 0} berjalan`;
+      if (el('stat-listings')) el('stat-listings').textContent = d.listing_count || 0;
+      if (el('stat-listings-detail')) el('stat-listings-detail').textContent = `${d.draft_listings || 0} draft, ${d.active_listings || 0} aktif`;
+      if (el('stat-messages')) el('stat-messages').textContent = d.today_messages || 0;
+      if (el('stat-messages-unread')) el('stat-messages-unread').textContent = `${d.unread || 0} belum dibaca`;
+      if (el('stat-browsers')) el('stat-browsers').textContent = d.running_browsers || 0;
+      
+      const ramEstimate = ((d.running_browsers || 0) * 0.5).toFixed(1);
+      if (el('stat-ram')) el('stat-ram').textContent = `${ramEstimate} GB estimasi`;
+    } catch (err) {
+      console.error('Failed to load stats:', err);
+    }
+  }
+
+  // Load account table with stats - PARALLEL fetches
+  async function loadAccountTable() {
+    try {
+      const [accountsRes, statsRes] = await Promise.all([
+        fetch('/api/accounts'),
+        fetch('/api/dashboard/account-stats')
+      ]);
+      const data = await accountsRes.json();
+      
+      let accountStats = {};
+      if (statsRes.ok) {
+        const statsArray = await statsRes.json();
+        accountStats = statsArray.reduce((acc, s) => { acc[s.id] = s; return acc; }, {});
+      }
+      
+      const tbody = document.getElementById('account-table');
+      if (data.accounts.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400">Belum ada akun. <a href="/accounts" class="text-blue-600 hover:underline">Tambah akun pertama</a></td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = data.accounts.map(a => {
+        const stats = accountStats[a.id] || { listing_count: 0, message_count: 0, unread_count: 0 };
+        const statusClass = a.status === 'running' ? 'bg-green-100 text-green-800' : 
+                           a.status === 'error' ? 'bg-red-100 text-red-800' : 
+                           'bg-slate-100 text-slate-600';
+        return `
+          <tr class="border-t border-slate-100 hover:bg-slate-50">
+            <td class="p-3">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
+                  ${a.name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-medium text-slate-800">${a.name}</div>
+                  <div class="text-xs text-slate-500">Port: ${a.cdp_port} ${a.proxy_type !== 'none' ? '| ' + a.proxy_type : ''}</div>
+                </div>
+              </div>
+            </td>
+            <td class="p-3">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusClass}">
+                ${a.status.toUpperCase()}
+              </span>
+              ${a.health_score < 100 ? `<span class="ml-1 text-xs text-yellow-600">Health: ${a.health_score}%</span>` : ''}
+            </td>
+            <td class="p-3 text-slate-700">
+              ${stats.listing_count || 0} (${stats.draft_count || 0} draft)
+            </td>
+            <td class="p-3 text-slate-700">
+              ${stats.message_count || 0} <span class="text-red-600">(${stats.unread_count || 0} unread)</span>
+            </td>
+            <td class="p-3">
+              <div class="flex items-center gap-2">
+                <button 
+                  hx-get="/api/accounts/${a.id}/edit-modal"
+                  hx-target="#modal-container"
+                  hx-swap="innerHTML"
+                  class="px-3 py-1 text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                >Edit</button>
+                ${a.status === 'stopped' ? `
+                  <button 
+                    hx-post="/api/accounts/${a.id}/browser/start"
+                    hx-target="closest tr"
+                    hx-swap="outerHTML"
+                    class="px-3 py-1 text-sm text-green-600 hover:text-green-800 hover:underline"
+                  >Start</button>
+                ` : `
+                  <button 
+                    hx-post="/api/accounts/${a.id}/browser/stop"
+                    hx-target="closest tr"
+                    hx-swap="outerHTML"
+                    class="px-3 py-1 text-sm text-red-600 hover:text-red-800 hover:underline"
+                  >Stop</button>
+                `}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    } catch (err) {
+      console.error('Failed to load account table:', err);
+      document.getElementById('account-table').innerHTML = '<tr><td colspan="5" class="p-8 text-center text-red-500">Gagal memuat data akun</td></tr>';
+    }
+  }
+
+  // Load recent activity
+  async function loadRecentActivity() {
+    try {
+      const response = await fetch('/api/dashboard/recent-activity');
+      if (response.ok) {
+        const activities = await response.json();
+        const container = document.getElementById('recent-activity');
+        if (activities.length === 0) {
+          container.innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Belum ada aktivitas</div>';
+        } else {
+          container.innerHTML = activities.map(a => {
+            const typeClass = a.is_read ? 'bg-green-500' : 'bg-blue-500';
+            const tagClass = a.is_read ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700';
+            const typeLabel = a.is_read ? 'read' : 'new';
+            const time = a.timestamp ? new Date(a.timestamp).toLocaleString('id-ID') : '-';
+            return `
+              <div class="p-4 flex items-center gap-3 hover:bg-slate-50">
+                <div class="w-2 h-2 rounded-full ${typeClass}"></div>
+                <div class="flex-1">
+                  <div class="text-sm font-medium">${(a.content || '').substring(0, 80)}</div>
+                  <div class="text-xs text-slate-500">${a.account || ''} • ${time}</div>
+                </div>
+                <span class="px-2 py-1 text-xs rounded-full ${tagClass}">${typeLabel}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      } else {
+        document.getElementById('recent-activity').innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Belum ada aktivitas</div>';
+      }
+    } catch (err) {
+      document.getElementById('recent-activity').innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Belum ada aktivitas</div>';
+    }
+  }
+
+  // Load attention accounts
+  async function loadAttentionAccounts() {
+    try {
+      const response = await fetch('/api/dashboard/attention-accounts');
+      if (response.ok) {
+        const accounts = await response.json();
+        const container = document.getElementById('attention-accounts');
+        if (accounts.length === 0) {
+          container.innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Semua akun normal</div>';
+        } else {
+          container.innerHTML = accounts.map(a => `
+            <div class="p-4 flex items-center justify-between hover:bg-slate-50">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center text-white font-bold text-sm">
+                  ${a.name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-medium text-slate-800">${a.name}</div>
+                  <div class="text-xs text-slate-500">${a.reason}</div>
+                </div>
+              </div>
+              <a href="/accounts" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-800 hover:underline">Cek</a>
+            </div>
+          `).join('');
+        }
+      } else {
+        document.getElementById('attention-accounts').innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Semua akun normal</div>';
+      }
+    } catch (err) {
+      document.getElementById('attention-accounts').innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Semua akun normal</div>';
+    }
+  }
+
+  // Load all on page load - PARALLEL
+  Promise.allSettled([
+    loadDashboardStats(),
+    loadAccountTable(),
+    loadRecentActivity(),
+    loadAttentionAccounts()
+  ]).catch(() => {});
+
+  // Auto-refresh - only when tab is visible
+  let statsTimer = null;
+  let tableTimer = null;
+
+  function startAutoRefresh() {
+    if (statsTimer) return;
+    statsTimer = setInterval(loadDashboardStats, 30000);
+    tableTimer = setInterval(loadAccountTable, 60000);
+  }
+
+  function stopAutoRefresh() {
+    clearInterval(statsTimer);
+    clearInterval(tableTimer);
+    statsTimer = null;
+    tableTimer = null;
+  }
+
+  startAutoRefresh();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAutoRefresh();
+    else startAutoRefresh();
+  });
+</script>
+{% endblock %}

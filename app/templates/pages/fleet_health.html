@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Fleet Health | FB Marketplace{% endblock %}
+
+{% block head %}
+<style>
+  .fleet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding: 20px 0; }
+  .fleet-card {
+    background: #fff; border-radius: 10px; border: 1px solid #ced0d4;
+    padding: 18px; position: relative; transition: box-shadow 0.2s;
+  }
+  .fleet-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  .fleet-card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+  .fleet-status { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 12px; display: inline-block; margin-bottom: 12px; }
+  .s-running  { background: #e7f3e6; color: #1e8e3e; }
+  .s-error    { background: #fce8e8; color: #c73f3f; }
+  .s-stopped  { background: #f0f2f5; color: #65676b; }
+  .s-starting { background: #fff8e1; color: #b8860b; animation: blink 1s linear infinite; }
+  @keyframes blink { 50% { opacity: 0.5; } }
+  .fleet-metric { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid #f0f2f5; }
+  .fleet-metric:last-child { border-bottom: none; }
+  .fleet-metric label { color: #65676b; }
+  .fleet-metric value { font-weight: 600; }
+  .health-bar { background: #e4e6eb; border-radius: 4px; height: 6px; margin: 8px 0; overflow: hidden; }
+  .health-fill { height: 100%; border-radius: 4px; transition: width 0.5s, background 0.5s; }
+  .circuit-badge {
+    position: absolute; top: 14px; right: 14px;
+    background: #fce8e8; color: #c73f3f; font-size: 11px;
+    font-weight: 700; padding: 2px 8px; border-radius: 10px;
+  }
+  .fleet-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn-restart {
+    flex: 1; background: #e7f3ff; color: #1877f2; border: none; border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-restart:hover { background: #d0e8ff; }
+  .btn-stop {
+    flex: 1; background: #fce8e8; color: #c73f3f; border: none; border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-stop:hover { background: #f5d0d0; }
+  .summary-bar {
+    display: flex; gap: 20px; background: #fff; border-radius: 10px;
+    border: 1px solid #ced0d4; padding: 16px 20px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .summary-stat { text-align: center; }
+  .summary-stat .num { font-size: 28px; font-weight: 700; line-height: 1; }
+  .summary-stat .lbl { font-size: 12px; color: #65676b; margin-top: 4px; }
+  .empty-state { text-align: center; padding: 80px 20px; color: #65676b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto; padding: 20px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700;">Fleet Health</h1>
+      <div style="font-size: 13px; color: #65676b; margin-top: 4px;">
+        Status real-time semua browser di Browser Fleet
+      </div>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <span id="auto-refresh-label" style="font-size: 12px; color: #65676b;">Auto-refresh 10s</span>
+      <button onclick="loadFleet()" style="background: #e4e6eb; border: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; font-size: 14px;">
+        ↺ Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="summary-bar" id="summary-bar">
+    <div class="summary-stat">
+      <div class="num" id="stat-total">—</div>
+      <div class="lbl">Total Browser</div>
+    </div>
+    <div class="summary-stat">
+      <div class="num" style="color: #1e8e3e;" id="stat-running">—</div>
+      <div class="lbl">Running</div>
+    </div>
+    <div class="summary-stat">
+      <div class="num" style="color: #c73f3f;" id="stat-error">—</div>
+      <div class="lbl">Error</div>
+    </div>
+    <div class="summary-stat">
+      <div class="num" style="color: #b8860b;" id="stat-circuit">—</div>
+      <div class="lbl">Circuit Open</div>
+    </div>
+    <div style="margin-left: auto; font-size: 12px; color: #65676b; align-self: center;">
+      Last updated: <span id="last-updated">—</span>
+    </div>
+  </div>
+
+  <!-- Fleet Cards -->
+  <div class="fleet-grid" id="fleet-grid">
+    <div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="#ccc"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>
+      <p style="margin-top: 12px;">Memuat status fleet...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  let refreshInterval = null;
+
+  async function loadFleet() {
+    try {
+      const res = await fetch('/api/mirror/fleet/status');
+      const data = await res.json();
+
+      // Update summary
+      document.getElementById('stat-total').textContent = data.total;
+      document.getElementById('stat-running').textContent = data.running;
+      document.getElementById('stat-error').textContent = data.error;
+      document.getElementById('stat-circuit').textContent = data.circuit_open;
+      document.getElementById('last-updated').textContent = new Date().toLocaleTimeString('id-ID');
+
+      const grid = document.getElementById('fleet-grid');
+      if (!data.fleet || data.fleet.length === 0) {
+        grid.innerHTML = '<div class="empty-state"><p>Tidak ada browser di fleet.</p><p style="font-size:12px;">Start browser dari halaman Accounts.</p></div>';
+        return;
+      }
+
+      grid.innerHTML = data.fleet.map(inst => {
+        const health = inst.health_score;
+        const healthColor = health > 70 ? '#1e8e3e' : health > 30 ? '#b8860b' : '#c73f3f';
+        const statusClass = `s-${inst.status}`;
+        const startedAt = inst.started_at ? new Date(inst.started_at).toLocaleString('id-ID') : '—';
+        const lastCheck = inst.last_health_check ? new Date(inst.last_health_check).toLocaleTimeString('id-ID') : '—';
+
+        return `
+        <div class="fleet-card" id="fleet-card-${inst.account_id}">
+          ${inst.circuit_open ? '<span class="circuit-badge">⚡ CIRCUIT OPEN</span>' : ''}
+          <h3>${escHtml(inst.account_name)}</h3>
+          <span class="fleet-status ${statusClass}">${inst.status.toUpperCase()}</span>
+
+          <div class="health-bar" title="Health: ${health}/100">
+            <div class="health-fill" style="width:${health}%; background:${healthColor};"></div>
+          </div>
+
+          <div class="fleet-metric"><label>Health Score</label><value>${health}/100</value></div>
+          <div class="fleet-metric"><label>CDP Port</label><value>${inst.cdp_port}</value></div>
+          <div class="fleet-metric"><label>Failures</label><value>${inst.consecutive_failures} kali</value></div>
+          <div class="fleet-metric"><label>Total Restarts</label><value>${inst.total_restarts}</value></div>
+          <div class="fleet-metric"><label>Started At</label><value>${startedAt}</value></div>
+          <div class="fleet-metric"><label>Last Health Check</label><value>${lastCheck}</value></div>
+          ${inst.cdp_ws_url ? `<div class="fleet-metric"><label>CDP WS</label><value style="font-size:10px; word-break:break-all;">${escHtml(inst.cdp_ws_url.substring(0, 50))}…</value></div>` : ''}
+
+          <div class="fleet-actions">
+            <button class="btn-restart" onclick="restartBrowser(${inst.account_id}, '${escHtml(inst.account_name)}')">↺ Restart</button>
+          </div>
+        </div>`;
+      }).join('');
+    } catch (e) {
+      document.getElementById('fleet-grid').innerHTML =
+        `<div class="empty-state" style="color:#c73f3f;">Gagal memuat fleet status: ${escHtml(e.message)}</div>`;
+    }
+  }
+
+  async function restartBrowser(accountId, name) {
+    if (!confirm(`Restart browser untuk "${name}"?\nIni akan mereset circuit breaker dan memulai ulang browser.`)) return;
+    const card = document.getElementById(`fleet-card-${accountId}`);
+    if (card) card.style.opacity = '0.5';
+
+    try {
+      const res = await fetch(`/api/mirror/fleet/restart/${accountId}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.ok) {
+        setTimeout(loadFleet, 3000);  // refresh after 3s to show new status
+      } else {
+        alert('Restart gagal: ' + (data.detail || 'Unknown error'));
+        if (card) card.style.opacity = '1';
+      }
+    } catch (e) {
+      alert('Error: ' + e.message);
+      if (card) card.style.opacity = '1';
+    }
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // Auto-refresh
+  window.addEventListener('DOMContentLoaded', () => {
+    loadFleet();
+    refreshInterval = setInterval(loadFleet, 10000);
+  });
+  window.addEventListener('beforeunload', () => clearInterval(refreshInterval));
+</script>
+{% endblock %}

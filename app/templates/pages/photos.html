@@ -1,0 +1,558 @@
+{% extends "base.html" %}
+
+{% block title %}Foto{% endblock %}
+
+{% block extra_css %}
+<style>
+    .photos-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .photos-stats {
+        display: flex;
+        gap: 24px;
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+    .photos-stats strong { color: var(--text-primary); }
+
+    .upload-zone {
+        border: 2px dashed var(--border-color);
+        border-radius: 12px;
+        padding: 40px;
+        text-align: center;
+        margin-bottom: 24px;
+        background: var(--bg-secondary);
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+    .upload-zone:hover,
+    .upload-zone.dragover {
+        border-color: var(--primary);
+        background: var(--primary-light);
+    }
+    .upload-zone svg {
+        width: 48px;
+        height: 48px;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+    }
+    .upload-zone.dragover svg { color: var(--primary); }
+    .upload-zone p { color: var(--text-secondary); margin: 8px 0; }
+    .upload-zone .btn { margin-top: 16px; }
+
+    .photos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 16px;
+    }
+    .photo-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        overflow: hidden;
+        transition: all 0.2s;
+        position: relative;
+    }
+    .photo-card:hover {
+        box-shadow: var(--shadow-md);
+        transform: translateY(-2px);
+    }
+    .photo-card.selected {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px var(--primary-light);
+    }
+    .photo-thumb {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        background: var(--bg-tertiary);
+    }
+    .photo-info {
+        padding: 10px;
+    }
+    .photo-name {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .photo-meta {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+    .photo-actions {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: flex;
+        gap: 4px;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    .photo-card:hover .photo-actions { opacity: 1; }
+    .photo-actions button {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .photo-actions button:hover { background: var(--primary); }
+    .photo-checkbox {
+        position: absolute;
+        bottom: 8px;
+        left: 8px;
+        width: 20px;
+        height: 20px;
+        accent-color: var(--primary);
+    }
+
+    .bulk-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        background: var(--primary-light);
+        border: 1px solid var(--primary);
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+    .bulk-bar.visible { display: flex; }
+    .bulk-actions select { min-width: 160px; }
+
+    .empty-state {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-muted);
+    }
+    .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: none; align-items: center; justify-content: center;
+        z-index: 1000;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 24px;
+        width: 100%; max-width: 500px;
+        max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-secondary); }
+    .form-input, .form-select {
+        width: 100%; padding: 10px 12px;
+        background: var(--bg-primary); border: 1px solid var(--border-color);
+        border-radius: 8px; color: var(--text-primary); font-size: 13px;
+    }
+    .form-input:focus, .form-select:focus {
+        outline: none; border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+    .progress-bar {
+        height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.3s; width: 0%; }
+    .upload-progress-item {
+        display: flex; align-items: center; gap: 12px; padding: 8px;
+        background: var(--bg-secondary); border-radius: 6px; margin-bottom: 8px;
+    }
+    .upload-progress-item .thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
+    .upload-progress-item .info { flex: 1; min-width: 0; }
+    .upload-progress-item .name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .upload-progress-item .progress-mini { height: 4px; background: var(--border-color); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="photos-header">
+    <div>
+        <h1 class="page-title">Kelola Foto</h1>
+        <p class="page-subtitle">Upload, kelola, dan dedup foto untuk listing</p>
+    </div>
+    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        Upload Foto
+    </button>
+</div>
+
+<!-- Stats Bar -->
+<div class="photos-stats" id="statsBar">
+    <span>Total: <strong id="statTotal">0</strong> foto</span>
+    <span>Total Size: <strong id="statSize">0 MB</strong></span>
+    <span id="selectedCount" style="display:none;">Dipilih: <strong id="selCount">0</strong></span>
+</div>
+
+<!-- Upload Zone -->
+<div class="upload-zone" id="uploadZone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+    <input type="file" id="fileInput" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+    </svg>
+    <p id="uploadZoneText">Seret dan lepas foto di sini, atau klik untuk memilih</p>
+    <p class="text-sm">PNG, JPG, WebP • Max 10MB per file • Multiple files supported</p>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Pilih File</button>
+</div>
+
+<!-- Upload Progress -->
+<div id="uploadProgress" style="display:none; margin-top: 16px;">
+    <strong>Mengunggah...</strong>
+    <div id="uploadProgressList"></div>
+</div>
+
+<!-- Bulk Actions Bar -->
+<div class="bulk-bar" id="bulkBar">
+    <span id="bulkCount">0 dipilih</span>
+    <div class="flex items-center gap-2">
+        <select id="bulkAction" class="form-select form-select-sm">
+            <option value="">Aksi Bulk</option>
+            <option value="delete">Hapus</option>
+            <option value="attach">Sematkan ke Listing</option>
+            <option value="dedup">Scan Duplikat</option>
+        </select>
+        <button class="btn btn-sm btn-primary" onclick="executeBulkAction()">Eksekusi</button>
+        <button class="btn btn-sm btn-secondary" onclick="clearSelection()">Batal</button>
+    </div>
+</div>
+
+<!-- Photos Grid -->
+<div class="photos-grid" id="photosGrid">
+    {% for photo in photos %}
+    <div class="photo-card" data-id="{{ photo.id }}" data-selected="false">
+        <div class="photo-actions">
+            <button onclick="event.stopPropagation(); deletePhoto({{ photo.id }})" title="Hapus">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+            </button>
+        </div>
+        <img src="/static/{{ photo.med_path or photo.thumb_path or 'placeholder.jpg' }}" alt="{{ photo.original_filename }}" class="photo-thumb" loading="lazy">
+        <input type="checkbox" class="photo-checkbox" onchange="toggleSelect(this, {{ photo.id }})" data-id="{{ photo.id }}">
+        <div class="photo-info">
+            <div class="photo-name" title="{{ photo.original_filename }}">{{ photo.original_filename }}</div>
+            <div class="photo-meta">{{ photo.width }}x{{ photo.height }} • {{ (photo.size_bytes / 1024 / 1024)|round(2) }} MB</div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <p class="text-lg">Belum ada foto</p>
+        <p class="text-sm mt-1">Klik "Upload Foto" atau seret file ke area upload</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Attach to Listing Modal -->
+<div class="modal-overlay" id="attachModal" onclick="if(event.target===this) closeAttachModal()">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Sematkan ke Listing</h3>
+            <button onclick="closeAttachModal()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-muted)">&times;</button>
+        </div>
+        <form id="attachForm" onsubmit="submitAttach(event)">
+            <input type="hidden" name="photo_ids" id="attachPhotoIds">
+            <div class="form-group">
+                <label class="form-label">Pilih Listing</label>
+                <select class="form-select" name="listing_id" id="attachListingId" required>
+                    <option value="">Pilih listing...</option>
+                    {% for listing in listings %}
+                    <option value="{{ listing.id }}">{{ listing.title }} ({{ listing.price|format_price }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeAttachModal()">Batal</button>
+                <button type="submit" class="btn btn-primary">Sematkan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Dedup Results Modal -->
+<div class="modal-overlay" id="dedupModal" onclick="if(event.target===this) closeDedupModal()">
+    <div class="modal" style="max-width:700px;">
+        <div class="modal-header">
+            <h3 class="modal-title">Hasil Scan Duplikat</h3>
+            <button onclick="closeDedupModal()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-muted)">&times;</button>
+        </div>
+        <div id="dedupResults" style="max-height:400px;overflow-y:auto;">
+            <p class="text-muted">Memindai...</p>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeDedupModal()">Tutup</button>
+            <button type="button" class="btn btn-danger" onclick="removeAllDuplicates()">Hapus Semua Duplikat</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let listings = {{ listings | tojson }};
+    let selectedPhotos = new Set();
+    let uploadQueue = [];
+
+    // Stats
+    function updateStats() {
+        const total = document.querySelectorAll('.photo-card').length;
+        let totalSize = 0;
+        document.querySelectorAll('.photo-card').forEach(card => {
+            const meta = card.querySelector('.photo-meta');
+            if (meta) {
+                const match = meta.textContent.match(/([\d.]+)\s*MB/);
+                if (match) totalSize += parseFloat(match[1]);
+            }
+        });
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statSize').textContent = totalSize.toFixed(1);
+    }
+
+    // Selection
+    function toggleSelect(checkbox, photoId) {
+        const card = checkbox.closest('.photo-card');
+        if (checkbox.checked) {
+            selectedPhotos.add(photoId);
+            card.classList.add('selected');
+            card.dataset.selected = 'true';
+        } else {
+            selectedPhotos.delete(photoId);
+            card.classList.remove('selected');
+            card.dataset.selected = 'false';
+        }
+        updateBulkBar();
+    }
+
+    function clearSelection() {
+        selectedPhotos.clear();
+        document.querySelectorAll('.photo-card').forEach(card => {
+            card.classList.remove('selected');
+            card.dataset.selected = 'false';
+            card.querySelector('.photo-checkbox').checked = false;
+        });
+        updateBulkBar();
+    }
+
+    function updateBulkBar() {
+        const count = selectedPhotos.size;
+        const bar = document.getElementById('bulkBar');
+        document.getElementById('selCount').textContent = count;
+        document.getElementById('selectedCount').style.display = count > 0 ? 'inline' : 'none';
+        bar.classList.toggle('visible', count > 0);
+    }
+
+    function executeBulkAction() {
+        const action = document.getElementById('bulkAction').value;
+        const ids = Array.from(selectedPhotos);
+        if (!action || ids.length === 0) return alert('Pilih aksi dan minimal 1 foto');
+
+        if (action === 'delete') {
+            if (!confirm(`Hapus ${ids.length} foto?`)) return;
+            bulkDelete(ids);
+        } else if (action === 'attach') {
+            openAttachModal();
+        } else if (action === 'dedup') {
+            scanDuplicates();
+        }
+    }
+
+    // Upload handling
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const uploadProgressList = document.getElementById('uploadProgressList');
+
+    function onDragOver(e) { e.preventDefault(); uploadZone.classList.add('dragover'); }
+    function onDragLeave(e) { e.preventDefault(); uploadZone.classList.remove('dragover'); }
+    function onDrop(e) {
+        e.preventDefault(); uploadZone.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+    }
+
+    function handleFiles(files) {
+        if (files.length === 0) return;
+        uploadQueue = Array.from(files);
+        document.getElementById('uploadProgress').style.display = 'block';
+        uploadProgressList.innerHTML = '';
+        processUploadQueue();
+    }
+
+    async function processUploadQueue() {
+        while (uploadQueue.length > 0) {
+            const file = uploadQueue.shift();
+            const formData = new FormData();
+            formData.append('file', file);
+            // Add listing_id if on listing page - for now omit
+
+            const item = document.createElement('div');
+            item.className = 'upload-progress-item';
+            item.innerHTML = `
+                <div class="info">
+                    <div class="name">${file.name}</div>
+                    <div class="progress-mini"><div class="progress-fill" style="width:0%"></div></div>
+                </div>
+            `;
+            uploadProgressList.appendChild(item);
+            const fill = item.querySelector('.progress-fill');
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                // Note: for simplicity, not attaching to listing here
+
+                const resp = await fetch('/api/photos/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                fill.style.width = '100%';
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    item.innerHTML = `<span style="color:red">${file.name}: ${err.detail || 'Gagal'}</span>`;
+                } else {
+                    const result = await resp.json();
+                    item.innerHTML = `<span style="color:green">✓ ${file.name}</span>`;
+                    // Reload grid after all uploads
+                    if (uploadQueue.length === 0) setTimeout(reloadGrid, 500);
+                }
+            } catch (e) {
+                item.innerHTML = `<span style="color:red">${file.name}: Error</span>`;
+            }
+        }
+    }
+
+    async function reloadGrid() {
+        const resp = await fetch('/api/photos/fragment');
+        const html = await resp.text();
+        document.getElementById('photosGrid').innerHTML = html;
+        bindPhotoCards();
+        updateStats();
+    }
+
+    function bindPhotoCards() {
+        document.querySelectorAll('.photo-checkbox').forEach(cb => {
+            cb.onchange = () => toggleSelect(cb, parseInt(cb.dataset.id));
+        });
+        document.querySelectorAll('.photo-card').forEach(card => {
+            card.onclick = (e) => {
+                if (e.target.type !== 'checkbox' && !e.target.closest('button')) {
+                    const cb = card.querySelector('.photo-checkbox');
+                    cb.checked = !cb.checked;
+                    toggleSelect(cb, parseInt(cb.dataset.id));
+                }
+            });
+        });
+    }
+
+    // Delete
+    async function deletePhoto(id) {
+        if (!confirm('Hapus foto ini?')) return;
+        const resp = await fetch(`/api/photos/${id}`, { method: 'DELETE' });
+        if (resp.ok) {
+            document.querySelector(`.photo-card[data-id="${id}"]`).remove();
+            updateStats();
+        }
+    }
+
+    // Bulk delete
+    async function bulkDelete(ids) {
+        for (const id of ids) {
+            await fetch(`/api/photos/${id}`, { method: 'DELETE' });
+            document.querySelector(`.photo-card[data-id="${id}"]`)?.remove();
+        }
+        selectedPhotos.clear();
+        updateBulkBar();
+        updateStats();
+    }
+
+    // Attach to listing
+    function openAttachModal() {
+        const count = selectedPhotos.size;
+        if (count === 0) return alert('Pilih minimal 1 foto');
+        document.getElementById('attachPhotoIds').value = JSON.stringify(Array.from(selectedPhotos));
+        document.getElementById('attachModal').classList.add('show');
+    }
+    function closeAttachModal() { document.getElementById('attachModal').classList.remove('show'); }
+    async function submitAttach(e) {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const resp = await fetch('/api/photos/attach-to-listing', { method: 'POST', body: formData });
+        if (resp.ok) {
+            closeAttachModal();
+            clearSelection();
+            alert('Foto disematkan ke listing');
+        } else alert('Gagal sematkan');
+    }
+
+    // Dedup
+    async function scanDuplicates() {
+        document.getElementById('dedupModal').classList.add('show');
+        document.getElementById('dedupResults').innerHTML = '<p class="text-muted">Memindai...</p>';
+        document.getElementById('dedupResults').innerHTML = 'Memindai...';
+
+        const resp = await fetch('/api/photos/scan/duplicates?threshold=5');
+        const data = await resp.json();
+        const dups = data.duplicates;
+
+        if (dups.length === 0) {
+            document.getElementById('dedupResults').innerHTML = '<p class="text-center text-muted py-8">Tidak ada duplikat ditemukan</p>';
+            return;
+        }
+
+        let html = '<table style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Foto 1</th><th>Foto 2</th><th>pHash Dist</th><th>dHash Dist</th></tr></thead><tbody>';
+        dups.forEach((d, i) => {
+            html += `<tr><td>${i+1}</td><td>${d.photo1.filename}</td><td>${d.photo2.filename}</td><td>${d.phash_distance}</td><td>${d.dhash_distance}</td></tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('dedupResults').innerHTML = html;
+    }
+    function closeDedupModal() { document.getElementById('dedupModal').classList.remove('show'); }
+    async function removeAllDuplicates() {
+        if (!confirm('Hapus SEMUA duplikat? (menyisakan yang pertama)')) return;
+        const resp = await fetch('/api/photos/dedup/remove', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'threshold=5&keep_first=true'
+        });
+        const data = await resp.json();
+        alert(`Dihapus: ${data.removed} foto`);
+        closeDedupModal();
+        reloadGrid();
+    }
+
+    // Initial
+    document.addEventListener('DOMContentLoaded', () => {
+        bindPhotoCards();
+        updateStats();
+    });
+</script>
+{% endblock %}

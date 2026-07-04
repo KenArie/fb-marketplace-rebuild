@@ -1,0 +1,26 @@
+{% for acc in accounts %}
+<button 
+    hx-get="/api/inbox/fragment?account_id={{ acc.account_id }}" 
+    hx-target="#thread-container" 
+    hx-swap="innerHTML"
+    hx-indicator="#loading-threads"
+    class="account-tab flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-600 whitespace-nowrap {% if not acc.is_logged_in %}offline{% endif %} {% if acc.account_id == current_account_id %}active{% endif %}"
+    role="tab" aria-selected="{% if acc.account_id == current_account_id %}true{% else %}false{% endif %}"
+    data-account-id="{{ acc.account_id }}"
+    title="{{ acc.account_name }} • {{ acc.thread_count }} thread{% if acc.unread_count %} • {{ acc.unread_count }} unread{% endif %}{% if acc.last_scraped %} • Last: {{ acc.last_scraped }}{% endif %}">
+    <span class="status-dot w-2 h-2 rounded-full {% if acc.is_logged_in %}bg-green-500 animate-pulse-ring{% else %}bg-red-500{% endif %}" aria-hidden="true"></span>
+    <span class="acc-name">{{ acc.account_name }}</span>
+    {% if acc.thread_count > 0 %}
+    <span class="badge bg-blue-600 text-white rounded-full px-2 text-[10px] font-semibold min-w-[18px] text-center">{{ acc.thread_count }}</span>
+    {% endif %}
+    {% if acc.unread_count > 0 %}
+    <span class="unread-indicator pulse" aria-label="{{ acc.unread_count }} pesan belum dibaca">{{ acc.unread_count }}</span>
+    {% endif %}
+    {% if not acc.is_logged_in %}
+    <span class="badge bg-red-500 text-white rounded-full px-2 text-[10px] font-semibold min-w-[18px] text-center">Offline</span>
+    {% endif %}
+</button>
+{% else %}
+<span class="px-3 py-2 text-sm text-slate-500">Belum ada akun terdaftar</span>
+{% endfor %}
+<input type="hidden" id="currentAccountInput" name="current_account_id" value="{{ current_account_id or '' }}">

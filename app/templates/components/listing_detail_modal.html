@@ -1,0 +1,236 @@
+{# Listing Detail Modal #}
+<div id="modal-backdrop" class="modal-backdrop fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center p-4 border-b border-slate-200 sticky top-0 bg-white z-10 flex-shrink-0">
+            <div class="flex items-center gap-3">
+                {% if listing.thumbnail_path %}
+                <img src="/static/{{ listing.thumbnail_path }}" alt="" class="w-14 h-14 rounded-lg object-cover bg-slate-100">
+                {% else %}
+                <div class="w-14 h-14 rounded-lg bg-slate-100 flex items-center justify-center">
+                    <svg class="w-7 h-7 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                </div>
+                {% endif %}
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800 truncate max-w-md">{{ listing.title }}</h3>
+                    <p class="text-sm text-slate-500">{{ listing.price|format_price }} • {{ listing.date_posted or 'Tanggal tidak tersedia' }}</p>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="document.getElementById('modal-container').innerHTML = ''"
+                    class="p-1 rounded hover:bg-slate-100 text-slate-500">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Content -->
+        <div class="flex-1 overflow-y-auto p-4">
+            <div class="space-y-6">
+                <!-- Basic Info -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <label class="text-xs text-slate-500 uppercase tracking-wide mb-1">Harga</label>
+                        <p class="text-xl font-bold text-slate-800">{{ listing.price|format_price }}</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <label class="text-xs text-slate-500 uppercase tracking-wide mb-1">Kategori</label>
+                        <p class="text-base font-medium text-slate-800">{{ listing.category or 'Tidak ada' }}</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <label class="text-xs text-slate-500 uppercase tracking-wide mb-1">Lokasi</label>
+                        <p class="text-base font-medium text-slate-800">{{ listing.location or 'Tidak ada' }}</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <label class="text-xs text-slate-500 uppercase tracking-wide mb-1">Status</label>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                            {% if listing.status.value == 'active' %}bg-green-100 text-green-800
+                            {% elif listing.status.value == 'sold' %}bg-red-100 text-red-800
+                            {% elif listing.status.value == 'pending' %}bg-yellow-100 text-yellow-800
+                            {% elif listing.status.value == 'draft' %}bg-slate-100 text-slate-600
+                            {% elif listing.status.value == 'needs_update' %}bg-orange-100 text-orange-800
+                            {% else %}bg-purple-100 text-purple-800{% endif %}">
+                            {{ listing.status.value.replace('_', ' ').title() }}
+                        </span>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <label class="text-xs text-slate-500 uppercase tracking-wide mb-1">Tanggal Posting</label>
+                        <p class="text-base font-medium text-slate-800">{{ listing.date_posted or 'Tidak tersedia' }}</p>
+                    </div>
+                    {% if listing.fb_tip %}
+                    <div class="p-4 bg-amber-50 rounded-xl border border-amber-200">
+                        <label class="text-xs text-amber-700 uppercase tracking-wide mb-1 flex items-center gap-1">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                            Tips dari Facebook
+                        </label>
+                        <p class="text-sm text-amber-900">{{ listing.fb_tip }}</p>
+                    </div>
+                    {% endif %}
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <label class="text-xs text-slate-500 uppercase tracking-wide mb-1">FB Listing ID</label>
+                        <p class="text-base font-mono text-slate-800 text-sm truncate">{{ listing.fb_listing_id or 'N/A' }}</p>
+                    </div>
+                </div>
+
+                <!-- Insights Summary -->
+                <div class="bg-blue-50 rounded-xl border border-blue-100 p-4">
+                    <h5 class="font-semibold text-blue-800 mb-3 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        Ringkasan Insight
+                    </h5>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="p-3 bg-white rounded-lg border border-slate-100 text-center">
+                            <div class="text-2xl font-bold text-blue-700">{{ listing.leads_count }}</div>
+                            <div class="text-xs text-slate-500">Total Leads</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100 text-center">
+                            <div class="text-2xl font-bold text-green-700">{{ listing.insights_clicks }}</div>
+                            <div class="text-xs text-slate-500">Total Klik</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100 text-center">
+                            <div class="text-2xl font-bold text-purple-700">{{ listing.insights_saves }}</div>
+                            <div class="text-xs text-slate-500">Disimpan</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100 text-center">
+                            <div class="text-2xl font-bold text-orange-700">{{ listing.insights_shares }}</div>
+                            <div class="text-xs text-slate-500">Dibagikan</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trend Analysis -->
+                <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
+                    <h5 class="font-semibold text-slate-800 mb-3">Analisis Trend</h5>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="p-3 bg-white rounded-lg border border-slate-100">
+                            <div class="text-sm text-slate-500">7 Hari</div>
+                            <div class="text-xl font-bold {{ 'text-green-700' if listing.trend_7d > 1 else ('text-red-700' if listing.trend_7d < -1 else 'text-slate-700') }}">
+                                {{ listing.trend_7d|round(1) }}%
+                            </div>
+                            <div class="text-xs text-slate-500">{{ listing.get_trend_symbol(ListingPeriod.DAYS_7) }}</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100">
+                            <div class="text-sm text-slate-500">14 Hari</div>
+                            <div class="text-xl font-bold {{ 'text-green-700' if listing.trend_14d > 1 else ('text-red-700' if listing.trend_14d < -1 else 'text-slate-700') }}">
+                                {{ listing.trend_14d|round(1) }}%
+                            </div>
+                            <div class="text-xs text-slate-500">{{ listing.get_trend_symbol(ListingPeriod.DAYS_14) }}</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100">
+                            <div class="text-sm text-slate-500">30 Hari</div>
+                            <div class="text-xl font-bold {{ 'text-green-700' if listing.trend_30d > 1 else ('text-red-700' if listing.trend_30d < -1 else 'text-slate-700') }}">
+                                {{ listing.trend_30d|round(1) }}%
+                            </div>
+                            <div class="text-xs text-slate-500">{{ listing.get_trend_symbol(ListingPeriod.DAYS_30) }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clicks per Period -->
+                <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
+                    <h5 class="font-semibold text-slate-800 mb-3">Klik per Periode</h5>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="p-3 bg-white rounded-lg border border-slate-100 text-center">
+                            <div class="text-sm text-slate-500">7 Hari</div>
+                            <div class="text-2xl font-bold text-slate-800">{{ listing.clicks_7d }}</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100 text-center">
+                            <div class="text-sm text-slate-500">14 Hari</div>
+                            <div class="text-2xl font-bold text-slate-800">{{ listing.clicks_14d }}</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100 text-center">
+                            <div class="text-sm text-slate-500">30 Hari</div>
+                            <div class="text-2xl font-bold text-slate-800">{{ listing.clicks_30d }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Info -->
+                <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
+                    <h5 class="font-semibold text-slate-800 mb-3">Informasi Tambahan</h5>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="p-3 bg-white rounded-lg border border-slate-100">
+                            <div class="text-xs text-slate-500">Total Views</div>
+                            <div class="text-xl font-bold text-slate-800">{{ listing.views }}</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100">
+                            <div class="text-xs text-slate-500">Total Pesan</div>
+                            <div class="text-xl font-bold text-slate-800">{{ listing.messages_count }}</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100">
+                            <div class="text-xs text-slate-500">Grup Dibagikan</div>
+                            <div class="text-xl font-bold text-slate-800">{{ listing.groups_count }}</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-slate-100">
+                            <div class="text-xs text-slate-500">Total Interaksi</div>
+                            <div class="text-xl font-bold text-slate-800">{{ listing.insights_clicks + listing.insights_saves + listing.insights_shares }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metadata -->
+                <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
+                    <h5 class="font-semibold text-slate-800 mb-3">Metadata</h5>
+                    <div class="grid grid-cols-2 gap-3 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Listing ID</span>
+                            <span class="font-mono font-medium text-slate-800">{{ listing.id }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">FB Listing ID</span>
+                            <span class="font-mono font-medium text-slate-800">{{ listing.fb_listing_id or 'N/A' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Scraped At</span>
+                            <span class="font-medium text-slate-800">{{ listing.scraped_at.strftime('%d/%m/%Y %H:%M') if listing.scraped_at else 'N/A' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Created At</span>
+                            <span class="font-medium text-slate-800">{{ listing.created_at.strftime('%d/%m/%Y %H:%M') if listing.created_at else 'N/A' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="p-4 border-t border-slate-200 bg-white flex justify-end gap-2 sticky bottom-0 flex-shrink-0">
+            <div class="flex-1"></div>
+            <a href="#" onclick="viewListing('{{ listing.fb_listing_id }}')"
+               class="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center justify-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542 7-4.477 0-8.268-2.943-9.542 7z"></path>
+                </svg>
+                Lihat di Facebook
+            </a>
+            <a href="#" onclick="editListing({{ listing.id }})"
+               class="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center justify-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                Edit
+            </a>
+            <button type="button"
+                    onclick="document.getElementById('modal-container').innerHTML = ''"
+                    class="px-4 py-2 text-slate-600 hover:text-slate-800">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Close modal on ESC
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.getElementById('modal-container').innerHTML = '';
+        }
+    });
+</script>

@@ -1,0 +1,35 @@
+{% if not threads %}
+<div style="grid-column:1/-1; text-align:center; padding:60px; color:#65676b;">
+  Tidak ada pesan inbox ditemukan untuk akun ini.
+</div>
+{% else %}
+<div class="mp-list-view" style="display:flex; flex-direction:column; gap:10px;">
+  {% for t in threads %}
+  <div class="mp-card" id="thread-{{ t.thread_id }}" style="display:flex; flex-direction:row; padding:12px; background:#fff; border:1px solid #ced0d4; border-radius:8px; cursor:pointer;" onclick="window.open('/inbox', '_blank')">
+    <!-- Unread indicator -->
+    <div style="width:12px; display:flex; align-items:center; justify-content:center;">
+      {% if t.is_unread %}
+      <div style="width:8px; height:8px; border-radius:50%; background:#1877f2;"></div>
+      {% endif %}
+    </div>
+    
+    <!-- Thread Content -->
+    <div style="flex-grow:1; margin-left:8px; overflow:hidden;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <div style="font-weight:{% if t.is_unread %}700{% else %}500{% endif %}; color:#050505; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          {{ t.buyer_name }}
+        </div>
+      </div>
+      <div style="color:{% if t.is_unread %}#050505; font-weight:600{% else %}#65676b{% endif %}; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+        {{ t.last_message or t.preview }}
+      </div>
+    </div>
+
+    <!-- Action button -->
+    <div style="display:flex; align-items:center; margin-left:12px;">
+      <button class="mp-btn secondary" style="padding:4px 12px;" onclick="event.stopPropagation(); window.open('/inbox', '_blank')">Balas</button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

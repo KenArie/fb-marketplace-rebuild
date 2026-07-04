@@ -1,0 +1,616 @@
+{% extends "base.html" %}
+{% set active = 'streaming' %}
+{% block breadcrumb %}Live View{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold">Live View</h2>
+      <p class="text-slate-500 text-sm">Monitor cloaked browser screens in real-time</p>
+    </div>
+  </div>
+
+  <!-- Multi-Stream Grid Controls -->
+  <div class="bg-white rounded-xl border border-slate-200 p-4">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+      <div class="flex items-center gap-3">
+        <label class="text-sm font-medium text-slate-700">Pilih Browser:</label>
+        <!-- Custom dropdown with checkboxes -->
+        <div class="relative" id="browser-dropdown">
+          <button 
+            type="button"
+            id="browser-dropdown-toggle"
+            class="w-56 px-3 py-2 border border-slate-300 rounded-lg text-left text-sm bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center justify-between gap-2"
+            onclick="toggleBrowserDropdown()"
+          >
+            <span id="browser-dropdown-text">-- Pilih browser --</span>
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div 
+            id="browser-dropdown-menu" 
+            class="hidden absolute z-50 mt-1 w-56 bg-white border border-slate-300 rounded-lg shadow-lg py-1 max-h-60 overflow-auto"
+          >
+            <!-- Options will be populated by JS -->
+          </div>
+        </div>
+        <span id="grid-count-badge" class="px-2 py-1 text-xs rounded-full bg-slate-100 text-slate-500">0 dipilih</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="text-sm font-medium text-slate-700">Grid Size:</label>
+        <select 
+          id="grid-size"
+          onchange="updateGridLayout()"
+          class="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="1">1x1 (1 stream)</option>
+          <option value="2">2x1 (2 streams)</option>
+          <option value="4" selected>2x2 (4 streams)</option>
+          <option value="6">3x2 (6 streams)</option>
+          <option value="8">4x2 (8 streams)</option>
+        </select>
+        <label class="flex items-center gap-1 text-sm text-slate-600">
+          <input type="checkbox" id="grid-auto-refresh" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+          Auto-refresh
+        </label>
+        <select id="grid-refresh-interval" onchange="restartGridAutoRefresh()" class="px-2 py-1 text-sm border border-slate-300 rounded-lg">
+          <option value="500">0.5s</option>
+          <option value="1000" selected>1s</option>
+          <option value="2000">2s</option>
+          <option value="5000">5s</option>
+        </select>
+        <button 
+          onclick="applyGridSelection()"
+          class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+        >
+          Terapkan ke Grid
+        </button>
+        <button 
+          onclick="stopAllGridStreams()"
+          class="px-3 py-1.5 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700"
+        >
+          Stop Semua
+        </button>
+      </div>
+    </div>
+    <div id="grid-container" class="grid gap-4 bg-slate-50 rounded-xl p-4 min-h-[500px]">
+      <!-- Grid cells will be rendered by JS -->
+    </div>
+  </div>
+
+<!-- Fullscreen Modal (Grid) -->
+<div id="fullscreen-modal" class="fixed inset-0 z-50 bg-black bg-opacity-95 hidden flex items-center justify-center">
+  <button onclick="this.parentElement.remove(); document.body.style.overflow='';" class="absolute top-4 right-4 text-white/70 hover:text-white text-2xl">&times;</button>
+  <img id="fullscreen-image" src="" alt="Fullscreen stream" class="max-w-full max-h-full object-contain">
+  <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/70 text-sm font-mono" id="fullscreen-info"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ============================================================
+  // GRID VIEW FUNCTIONS (Only View)
+  // ============================================================
+
+  let gridStreams = {}; // cellIndex -> {accountId, interval, frameCount, lastFrameTime, info}
+  let gridAutoRefreshInterval = null;
+  let runningAccounts = [];
+
+  async function initGridView() {
+    await loadRunningAccountsForGrid();
+    updateGridLayout();
+    // NOTE: No auto-assign — user must select accounts and click "Terapkan ke Grid"
+    startGridAutoRefresh();
+  }
+
+  async function loadRunningAccountsForGrid() {
+    try {
+      const res = await fetch('/api/accounts');
+      const data = await res.json();
+      runningAccounts = data.accounts.filter(a => a.status === 'running');
+      
+      // Populate the custom dropdown menu
+      const menu = document.getElementById('browser-dropdown-menu');
+      if (menu) {
+        menu.innerHTML = '';
+        runningAccounts.forEach(acc => {
+          const label = document.createElement('label');
+          label.className = 'flex items-center gap-2 px-3 py-2 hover:bg-slate-100 cursor-pointer';
+          label.innerHTML = `
+            <input type="checkbox" value="${acc.id}" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" onchange="updateGridSelection()">
+            <span class="text-sm truncate">${acc.name} (port ${acc.cdp_port})</span>
+          `;
+          menu.appendChild(label);
+        });
+        // Update count badge for available
+        const countBadge = document.getElementById('grid-count-badge');
+        if (countBadge) {
+          countBadge.textContent = `${runningAccounts.length} tersedia`;
+        }
+      }
+    } catch (e) {
+      console.error('Failed to load accounts for grid:', e);
+      runningAccounts = [];
+    }
+  }
+
+  function toggleBrowserDropdown(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('browser-dropdown-menu');
+    const toggle = document.getElementById('browser-dropdown-toggle');
+    if (menu && toggle) {
+      const isHidden = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !isHidden);
+      toggle.setAttribute('aria-expanded', isHidden);
+    }
+  }
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    const dropdown = document.getElementById('browser-dropdown');
+    const menu = document.getElementById('browser-dropdown-menu');
+    if (dropdown && menu && !dropdown.contains(e.target)) {
+      menu.classList.add('hidden');
+      const toggle = document.getElementById('browser-dropdown-toggle');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  function updateGridSelection() {
+    const menu = document.getElementById('browser-dropdown-menu');
+    if (!menu) return;
+    
+    const checkboxes = menu.querySelectorAll('input[type="checkbox"]:checked');
+    const count = checkboxes.length;
+    
+    const countBadge = document.getElementById('grid-count-badge');
+    if (countBadge) {
+      countBadge.textContent = count === 0 ? `${runningAccounts.length} tersedia` : `${count} dipilih`;
+    }
+    
+    // Update dropdown button text
+    const dropdownText = document.getElementById('browser-dropdown-text');
+    if (dropdownText) {
+      if (count === 0) {
+        dropdownText.textContent = '-- Pilih browser --';
+        dropdownText.classList.add('text-slate-500');
+        dropdownText.classList.remove('text-slate-900');
+      } else if (count === 1) {
+        const label = checkboxes[0].closest('label');
+        dropdownText.textContent = label.querySelector('span').textContent;
+        dropdownText.classList.add('text-slate-900');
+        dropdownText.classList.remove('text-slate-500');
+      } else {
+        dropdownText.textContent = `${count} browser dipilih`;
+        dropdownText.classList.add('text-slate-900');
+        dropdownText.classList.remove('text-slate-500');
+      }
+    }
+    
+    // Enable/disable apply button
+    const applyBtn = document.querySelector('button[onclick="applyGridSelection()"]');
+    if (applyBtn) {
+      applyBtn.disabled = count === 0;
+    }
+  }
+
+  async function applyGridSelection() {
+    const menu = document.getElementById('browser-dropdown-menu');
+    if (!menu) return;
+    
+    const checkboxes = menu.querySelectorAll('input[type="checkbox"]:checked');
+    if (checkboxes.length === 0) {
+      alert('Pilih minimal 1 browser untuk grid');
+      return;
+    }
+    
+    const gridSize = parseInt(document.getElementById('grid-size').value) || 4;
+    const container = document.getElementById('grid-container');
+    
+    // Clear existing grid streams
+    Object.keys(gridStreams).forEach(idx => {
+      if (gridStreams[idx].interval) {
+        clearInterval(gridStreams[idx].interval);
+      }
+    });
+    gridStreams = {};
+    
+    // Update grid layout
+    updateGridLayout();
+    
+    // Assign selected accounts to first N cells
+    const selectedAccounts = Array.from(checkboxes).map(cb => ({
+      id: parseInt(cb.value),
+      name: cb.closest('label').querySelector('span').textContent.split(' (port ')[0]
+    }));
+    
+    // Stagger: delay each assignment slightly so capture requests don't hit simultaneously
+    selectedAccounts.forEach((acc, idx) => {
+      if (idx < gridSize) {
+        setTimeout(() => assignAccountToCell(idx, acc.id, true), idx * 300);
+      }
+    });
+    
+    // Update count badge
+    const countBadge = document.getElementById('grid-count-badge');
+    if (countBadge) {
+      countBadge.textContent = `${checkboxes.length} dipilih`;
+    }
+    
+    // Close dropdown
+    menu.classList.add('hidden');
+    const toggle = document.getElementById('browser-dropdown-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  function stopAllGridStreams() {
+    Object.keys(gridStreams).forEach(cellIndex => {
+      stopGridStream(cellIndex);
+      const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+      if (cell) {
+        cell.querySelector('.cell-content').classList.add('hidden');
+        cell.querySelector('.cell-info').classList.add('hidden');
+        cell.querySelector('.cell-assign-menu').classList.add('hidden');
+        cell.querySelector('.cell-empty').classList.remove('hidden');
+        cell.querySelector('.cell-image').src = '';
+        cell.querySelector('.cell-error')?.classList.add('hidden');
+        cell.querySelector('.cell-loading')?.classList.add('hidden');
+        
+        // Add assign button back if missing
+        let assignBtn = cell.querySelector('.cell-assign-btn');
+        if (!assignBtn) {
+          const btn = document.createElement('button');
+          btn.className = 'cell-assign-btn mt-2 px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700';
+          btn.textContent = 'Pilih Browser';
+          btn.onclick = () => assignAccountToCell(cellIndex);
+          cell.querySelector('.cell-empty').appendChild(btn);
+        }
+      }
+    });
+    gridStreams = {};
+  }
+
+  function updateGridLayout() {
+    const gridSize = parseInt(document.getElementById('grid-size').value) || 4;
+    const container = document.getElementById('grid-container');
+    
+    // Calculate grid columns and rows
+    let gridCols, gridRows;
+    switch (gridSize) {
+      case 1: gridCols = 1; gridRows = 1; break;
+      case 2: gridCols = 2; gridRows = 1; break;
+      case 4: gridCols = 2; gridRows = 2; break;
+      case 6: gridCols = 3; gridRows = 2; break;
+      case 8: gridCols = 4; gridRows = 2; break;
+      default: gridCols = 2; gridRows = 2;
+    }
+    
+    container.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
+    container.style.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
+    
+    // Generate cell templates
+    let cellsHtml = '';
+    for (let i = 0; i < gridSize; i++) {
+      cellsHtml += `
+        <div class="grid-cell relative bg-white border border-slate-200 rounded-xl overflow-hidden" data-cell-index="${i}" style="min-height: 440px;">
+          <div class="cell-empty absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-4">
+            <div class="text-4xl mb-2">🖥️</div>
+            <p class="text-sm font-medium text-center">Slot ${i + 1}: Kosong</p>
+            <button class="cell-assign-btn mt-2 px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
+              onclick="assignAccountToCell(${i})">
+              Pilih Browser
+            </button>
+          </div>
+          <div class="cell-content absolute inset-0 hidden">
+            <img class="cell-image absolute inset-0 w-full h-full object-contain" src="" alt="Stream">
+            <div class="cell-loading absolute inset-0 flex items-center justify-center bg-slate-50/80 hidden">
+              <div class="w-6 h-6 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+            <div class="cell-error absolute inset-0 flex flex-col items-center justify-center text-red-500 hidden p-4">
+              <div class="text-4xl mb-2">⚠️</div>
+              <p class="text-sm font-medium cell-error-msg"></p>
+              <button class="cell-retry-btn mt-2 px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700" onclick="retryGridCell(${i})">Coba Lagi</button>
+            </div>
+            <div class="cell-info absolute bottom-0 left-0 right-0 px-3 py-2 bg-slate-900/90 text-white text-xs hidden">
+              <div class="flex justify-between items-center">
+                <span class="cell-account-name font-medium truncate"></span>
+                <span class="cell-status px-1.5 py-0.5 text-[10px] rounded"></span>
+              </div>
+              <div class="flex justify-between mt-1 text-[10px] text-slate-300">
+                <span class="cell-fps font-mono">0 fps</span>
+                <span class="cell-latency font-mono">0 ms</span>
+              </div>
+            </div>
+            <div class="cell-assign-menu absolute top-2 right-2 hidden">
+              <button onclick="unassignCell(${i})" class="p-1.5 bg-red-600 text-white rounded hover:bg-red-700" title="Hapus browser dari slot">✕</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    container.innerHTML = cellsHtml;
+  }
+
+  function assignAccountToCell(cellIndex, accountId, showLoading = true) {
+    const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+    if (!cell) return;
+    
+    if (showLoading) {
+      cell.querySelector('.cell-empty').classList.add('hidden');
+      cell.querySelector('.cell-loading').classList.remove('hidden');
+      cell.querySelector('.cell-content').classList.remove('hidden');
+    }
+    
+    // Store assignment
+    gridStreams[cellIndex] = { accountId, interval: null, frameCount: 0, lastFrameTime: Date.now(), consecutiveErrors: 0 };
+    
+    // Start stream for this account
+    startGridStream(cellIndex, accountId);
+    
+    // Update cell UI
+    const assignBtn = cell.querySelector('.cell-assign-btn');
+    if (assignBtn) assignBtn.remove();
+    
+    cell.querySelector('.cell-image').src = '';
+    cell.querySelector('.cell-content').classList.remove('hidden');
+    cell.querySelector('.cell-info').classList.remove('hidden');
+    cell.querySelector('.cell-assign-menu').classList.remove('hidden');
+    cell.addEventListener('mouseenter', () => cell.querySelector('.cell-assign-menu').classList.remove('hidden'));
+    cell.addEventListener('mouseleave', () => cell.querySelector('.cell-assign-menu').classList.add('hidden'));
+  }
+
+  function unassignCell(cellIndex) {
+    const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+    if (!cell) return;
+    
+    stopGridStream(cellIndex);
+    
+    // Reset cell UI
+    cell.querySelector('.cell-content').classList.add('hidden');
+    cell.querySelector('.cell-info').classList.add('hidden');
+    cell.querySelector('.cell-assign-menu').classList.add('hidden');
+    cell.querySelector('.cell-empty').classList.remove('hidden');
+    cell.querySelector('.cell-image').src = '';
+    cell.querySelector('.cell-error')?.classList.add('hidden');
+    cell.querySelector('.cell-loading')?.classList.add('hidden');
+    
+    // Add assign button back if missing
+    let assignBtn = cell.querySelector('.cell-assign-btn');
+    if (!assignBtn) {
+      const btn = document.createElement('button');
+      btn.className = 'cell-assign-btn mt-2 px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700';
+      btn.textContent = 'Pilih Browser';
+      btn.onclick = () => assignAccountToCell(cellIndex);
+      cell.querySelector('.cell-empty').appendChild(btn);
+    }
+    
+    delete gridStreams[cellIndex];
+  }
+
+  async function startGridStream(cellIndex, accountId) {
+    const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+    if (!cell) return;
+
+    const streamData = gridStreams[cellIndex];
+    if (!streamData) return;
+
+    if (streamData.interval) stopGridStream(cellIndex);
+    streamData.consecutiveErrors = 0;
+
+    // Try to get stream info — but don't block capture if it fails
+    try {
+      const infoRes = await fetch(`/api/accounts/${accountId}/stream-info`);
+      const info = await infoRes.json();
+      if (info.running) {
+        streamData.info = info;
+        updateCellInfo(cellIndex, info);
+      }
+    } catch (e) {
+      console.warn('Grid stream-info failed (will try via capture):', e.message);
+    }
+
+    // Start capture loop regardless — captureGridFrame handles errors per-cell
+    const intervalMs = parseInt(document.getElementById('grid-refresh-interval').value) || 1000;
+    streamData.interval = setInterval(() => captureGridFrame(cellIndex), intervalMs);
+    captureGridFrame(cellIndex); // First frame immediately
+  }
+
+  function stopGridStream(cellIndex) {
+    const streamData = gridStreams[cellIndex];
+    if (!streamData) return;
+    
+    if (streamData.interval) {
+      clearInterval(streamData.interval);
+      streamData.interval = null;
+    }
+  }
+
+  async function captureGridFrame(cellIndex) {
+    const streamData = gridStreams[cellIndex];
+    if (!streamData || !streamData.accountId) return;
+    
+    const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+    if (!cell) return;
+    
+    const img = cell.querySelector('.cell-image');
+    const loading = cell.querySelector('.cell-loading');
+    const errorEl = cell.querySelector('.cell-error');
+    const content = cell.querySelector('.cell-content');
+    const infoBar = cell.querySelector('.cell-info');
+    
+    const startTime = Date.now();
+    
+    try {
+      const res = await fetch(`/api/accounts/${streamData.accountId}/screenshot?${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      
+      // Double-buffer: preload new image before swapping
+      const newImg = new Image();
+      newImg.src = url;
+      await new Promise((resolve, reject) => {
+        newImg.onload = resolve;
+        newImg.onerror = reject;
+      });
+      
+      // Swap instantly - no flicker
+      img.src = url;
+      img.onload = () => URL.revokeObjectURL(url);
+
+      // Ensure image is visible
+      img.classList.remove('hidden');
+
+      // Reset consecutive errors on success
+      streamData.consecutiveErrors = 0;
+      errorEl?.classList.add('hidden');
+      content?.classList.remove('hidden');
+
+      // Update FPS
+      streamData.frameCount++;
+      const now = Date.now();
+      if (now - (streamData.lastFrameTime || 0) >= 5000) {
+        const fps = (streamData.frameCount * 1000 / (now - (streamData.lastFrameTime || now))).toFixed(1);
+        cell.querySelector('.cell-fps').textContent = `${fps} fps`;
+        streamData.frameCount = 0;
+        streamData.lastFrameTime = now;
+      }
+      
+      const latency = Date.now() - startTime;
+      cell.querySelector('.cell-latency').textContent = `${latency} ms`;
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('opacity-50');
+      errorEl?.classList.add('hidden');
+      
+    } catch (e) {
+      streamData.consecutiveErrors = (streamData.consecutiveErrors || 0) + 1;
+      if (streamData.consecutiveErrors >= 5) {
+        console.error('Grid capture error (5x):', e);
+        showCellError(cellIndex, 'Gagal setelah 5x retry: ' + e.message);
+      } else {
+        console.warn('Grid capture error (will retry):', e.message);
+      }
+    } finally {
+      loading?.classList.add('hidden');
+      content?.classList.remove('opacity-50');
+      img?.classList.remove('opacity-50');
+    }
+  }
+
+  function updateCellInfo(cellIndex, info) {
+    const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+    if (!cell) return;
+    
+    cell.querySelector('.cell-account-name').textContent = `${info.account_name} (${info.cdp_port})`;
+    const statusEl = cell.querySelector('.cell-status');
+    statusEl.textContent = info.status.toUpperCase();
+    statusEl.className = 'cell-status px-1.5 py-0.5 text-[10px] rounded ' + 
+      (info.status === 'running' ? 'bg-green-600 text-white' :
+       info.status === 'starting' ? 'bg-yellow-600 text-white' : 'bg-red-600 text-white');
+    
+    // Save info for later
+    if (gridStreams[cellIndex]) {
+      gridStreams[cellIndex].info = info;
+    }
+  }
+
+  function showCellError(cellIndex, message) {
+    const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+    if (!cell) return;
+    
+    const errorEl = cell.querySelector('.cell-error');
+    const content = cell.querySelector('.cell-content');
+    const loading = cell.querySelector('.cell-loading');
+    
+    content?.classList.add('hidden');
+    loading?.classList.add('hidden');
+    errorEl?.classList.remove('hidden');
+    errorEl.querySelector('.cell-error-msg').textContent = message;
+  }
+
+  function retryGridCell(cellIndex) {
+    const streamData = gridStreams[cellIndex];
+    if (streamData?.accountId) {
+      startGridStream(cellIndex, streamData.accountId);
+    }
+  }
+
+  function startGridAutoRefresh() {
+    if (gridAutoRefreshInterval) clearInterval(gridAutoRefreshInterval);
+    if (!document.getElementById('grid-auto-refresh')?.checked) return;
+    
+    const intervalMs = parseInt(document.getElementById('grid-refresh-interval').value) || 1000;
+    gridAutoRefreshInterval = setInterval(() => {
+      Object.keys(gridStreams).forEach(cellIdx => {
+        if (gridStreams[cellIdx].accountId && gridStreams[cellIdx].interval) {
+          captureGridFrame(cellIdx);
+        }
+      });
+    }, intervalMs);
+  }
+
+  function stopGridAutoRefresh() {
+    if (gridAutoRefreshInterval) {
+      clearInterval(gridAutoRefreshInterval);
+      gridAutoRefreshInterval = null;
+    }
+  }
+
+  function restartGridAutoRefresh() {
+    startGridAutoRefresh();
+  }
+
+  function handleGridFullscreen(cellIndex) {
+    const streamData = gridStreams[cellIndex];
+    const cell = document.querySelector(`[data-cell-index="${cellIndex}"]`);
+    if (!streamData || !cell) return;
+    
+    const img = cell.querySelector('.cell-image');
+    if (!img?.src) return;
+    
+    // Create fullscreen modal for grid
+    const modal = document.createElement('div');
+    modal.className = 'fixed inset-0 z-50 bg-black bg-opacity-95 flex items-center justify-center';
+    modal.onclick = () => modal.remove();
+    modal.innerHTML = `
+      <button onclick="this.parentElement.remove()" class="absolute top-4 right-4 text-white/70 hover:text-white text-3xl">&times;</button>
+      <img src="${img.src}" class="max-w-full max-h-full object-contain">
+      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/70 text-sm font-mono">
+        ${streamData.info?.account_name || 'Unknown'} | Port: ${streamData.info?.cdp_port || 'N/A'}
+      </div>
+    `;
+    document.body.appendChild(modal);
+    document.body.style.overflow = 'hidden';
+    modal.addEventListener('remove', () => document.body.style.overflow = '');
+  }
+
+  // Add click handlers for grid fullscreen
+  function attachGridFullscreenHandlers() {
+    document.querySelectorAll('.grid-cell .cell-image').forEach((img, idx) => {
+      img.style.cursor = 'zoom-in';
+      img.onclick = (e) => {
+        e.stopPropagation();
+        handleGridFullscreen(idx);
+      };
+    });
+  }
+
+  // Init on page load
+  document.addEventListener('DOMContentLoaded', () => {
+    initGridView();
+    attachGridFullscreenHandlers();
+    
+    // Refresh account list every 30s
+    setInterval(loadRunningAccountsForGrid, 30000);
+  });
+
+  // Cleanup on page unload
+  window.addEventListener('beforeunload', () => {
+    stopGridAutoRefresh();
+    Object.keys(gridStreams).forEach(idx => stopGridStream(idx));
+  });
+</script>
+{% endblock %}

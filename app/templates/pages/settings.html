@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set active = 'settings' %}
+{% block breadcrumb %}Pengaturan Sistem{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Pengaturan Sistem</h2>
+    <div class="text-sm text-slate-500">Versi 1.0.0</div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Integrasi AI -->
+    <a href="/ai-tools" class="group block bg-white p-6 rounded-2xl border border-slate-200 hover:border-blue-500 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+      <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">✨</div>
+      <h3 class="text-lg font-bold text-slate-800 mb-2">Konfigurasi AI & LLM</h3>
+      <p class="text-slate-500 text-sm">Atur provider API (OpenRouter, OpenAI), model default, parameter AI, dan token.</p>
+    </a>
+
+    <!-- Telegram Bot -->
+    <a href="/telegram" class="group block bg-white p-6 rounded-2xl border border-slate-200 hover:border-sky-500 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+      <div class="w-12 h-12 bg-sky-50 text-sky-600 rounded-xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">📱</div>
+      <h3 class="text-lg font-bold text-slate-800 mb-2">Telegram Bot</h3>
+      <p class="text-slate-500 text-sm">Notifikasi real-time, kontrol bot, webhook, dan pengaturan pesan peringatan.</p>
+    </a>
+
+    <!-- Skill Editor -->
+    <a href="/skills" class="group block bg-white p-6 rounded-2xl border border-slate-200 hover:border-purple-500 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+      <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">🧠</div>
+      <h3 class="text-lg font-bold text-slate-800 mb-2">Editor Micro-skills</h3>
+      <p class="text-slate-500 text-sm">Kustomisasi prompt AI, respons template, dan perilaku bot otomatis.</p>
+    </a>
+
+    <!-- Database & System -->
+    <div class="block bg-slate-50 p-6 rounded-2xl border border-slate-200 opacity-80 cursor-not-allowed">
+      <div class="w-12 h-12 bg-slate-200 text-slate-500 rounded-xl flex items-center justify-center text-2xl mb-4">🗄️</div>
+      <h3 class="text-lg font-bold text-slate-800 mb-2">Database & Sistem</h3>
+      <p class="text-slate-500 text-sm">Backup, restore, migrasi SQLite (Fitur ini sedang dalam pengembangan).</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

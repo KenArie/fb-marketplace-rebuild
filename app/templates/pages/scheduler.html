@@ -1,0 +1,622 @@
+{% extends "base.html" %}
+
+{% block title %}Penjadwalan{% endblock %}
+
+{% block extra_css %}
+<style>
+    .job-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 16px;
+        transition: all 0.2s;
+    }
+    .job-card:hover {
+        box-shadow: var(--shadow-md);
+    }
+    .job-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 16px;
+    }
+    .job-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    .job-type-badge {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: var(--primary-light);
+        color: var(--primary);
+        font-weight: 500;
+    }
+    .job-type-badge.interval {
+        background: #fef3c7;
+        color: #92400e;
+    }
+    .job-type-badge.disabled {
+        background: var(--bg-tertiary);
+        color: var(--text-muted);
+    }
+    .job-schedule {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+    .schedule-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .schedule-item svg {
+        width: 16px;
+        height: 16px;
+        color: var(--text-muted);
+    }
+    .schedule-value {
+        font-weight: 500;
+        color: var(--text-primary);
+        font-family: monospace;
+        font-size: 12px;
+    }
+    .job-config {
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 16px;
+        font-size: 12px;
+    }
+    .config-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .config-row:last-child { border-bottom: none; }
+    .config-key {
+        color: var(--text-muted);
+    }
+    .config-value {
+        font-weight: 500;
+        color: var(--text-primary);
+    }
+    .job-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    .job-card.disabled {
+        opacity: 0.6;
+    }
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 24px;
+        width: 100%;
+        max-width: 600px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-secondary); }
+    .form-input, .form-select {
+        width: 100%;
+        padding: 10px 12px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 13px;
+    }
+    .form-input:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .form-row { display: flex; gap: 16px; }
+    .form-row .form-group { flex: 1; }
+    .form-help { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .checkbox-group { display: flex; align-items: center; gap: 8px; }
+    .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+    .empty-state {
+        text-align: center;
+        padding: 48px 24px;
+        color: var(--text-muted);
+    }
+    .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+    .next-run.soon { color: #dc2626; font-weight: 600; }
+    .next-run.normal { color: var(--text-secondary); }
+    .last-run { color: var(--text-muted); font-size: 12px; }
+    .status-toggle { width: 60px; height: 30px; }
+    .status-toggle input { display: none; }
+    .status-toggle .slider {
+        position: relative;
+        width: 100%; height: 100%;
+        background: var(--bg-tertiary);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .status-toggle input:checked + .slider { background: var(--primary); }
+    .status-toggle .slider::before {
+        content: '';
+        position: absolute;
+        top: 3px; left: 3px;
+        width: 24px; height: 24px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.2s;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .status-toggle input:checked + .slider::before { transform: translateX(30px); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Penjadwalan</h1>
+        <p class="page-subtitle">Kelola cron job otomatis: scrape, update, inbox, warming, dll.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openCreateModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Tambah Job
+    </button>
+</div>
+
+<!-- Jobs List -->
+<div id="jobsList">
+    {% if jobs %}
+    {% for job in jobs %}
+    <div class="job-card {% if not job.enabled %}disabled{% endif %}" data-job-id="{{ job.id }}">
+        <div class="job-header">
+            <div>
+                <span class="job-title">{{ job.name }}</span>
+                <span class="job-type-badge {% if job.schedule_type == 'interval' %}interval{% endif %} {% if not job.enabled %}disabled{% endif %}">
+                    {{ job.type }}
+                </span>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="status-toggle">
+                    <input type="checkbox" {% if job.enabled %}checked{% endif %} 
+                           onchange="toggleJob({{ job.id }}, this.checked)">
+                    <span class="slider"></span>
+                </label>
+                <div class="flex items-center gap-2">
+                    <button class="btn btn-sm btn-secondary" onclick="runJobNow({{ job.id }})" title="Jalankan sekarang">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                    </button>
+                    <button class="btn btn-sm btn-secondary" onclick="openEditModal({{ job.id }})" title="Edit">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteJob({{ job.id }})" title="Hapus">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="job-schedule">
+            {% if job.schedule_type == 'cron' %}
+            <div class="schedule-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span class="schedule-value">{{ job.cron_expression or '-' }}</span>
+                <span style="color: var(--text-muted);">({{ job.cron_expression | get_cron_description }})</span>
+            </div>
+            {% else %}
+            <div class="schedule-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span class="schedule-value">Setiap {{ job.interval_minutes }} menit</span>
+            </div>
+            {% endif %}
+            {% if job.timezone %}
+            <div class="schedule-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span class="schedule-value">{{ job.timezone }}</span>
+            </div>
+            {% endif %}
+            <div class="schedule-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <span class="next-run {% if job.next_run and ((job.next_run | to_datetime) < (now_plus_1h)) %}soon{% else %}normal{% endif %}">
+                    {% if job.next_run %}
+                    {{ job.next_run | format_next_run }}
+                    {% else %}
+                    Belum dijadwalkan
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        {% if job.config_json %}
+        <div class="job-config">
+            <strong style="color: var(--text-secondary); margin-bottom: 8px; display: block;">Konfigurasi</strong>
+            {% for key, val in (job.config_json | from_json).items() %}
+            <div class="config-row">
+                <span class="config-key">{{ key }}</span>
+                <span class="config-value">{{ val }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="job-actions">
+            <span class="last-run">
+                Terakhir: {% if job.last_run %}{{ job.last_run[:19] }}{% else %}Belum pernah{% endif %}
+            </span>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <p class="text-lg">Belum ada cron job</p>
+        <p class="text-sm mt-1">Klik "Tambah Job" untuk membuat jadwal baru</p>
+        <button class="btn btn-primary mt-4" onclick="openCreateModal()">Buat Job Pertama</button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create/Edit Modal -->
+<div class="modal-overlay" id="jobModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title" id="modalTitle">Tambah Cron Job</h3>
+            <button onclick="closeModal()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-muted)">&times;</button>
+        </div>
+        <form id="jobForm" onsubmit="submitJob(event)">
+            <input type="hidden" name="id" id="jobId">
+            
+            <div class="form-group">
+                <label class="form-label">Nama Job</label>
+                <input type="text" class="form-input" name="name" required placeholder="Contoh: Daily Listings Scrape">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Tipe Job</label>
+                    <select class="form-select" name="type" id="jobType" required onchange="updateScheduleFields()">
+                        <option value="scrape_listings">Scrape Listings</option>
+                        <option value="scrape_inbox">Scrape Inbox</option>
+                        <option value="auto_update">Auto Update Stale</option>
+                        <option value="auto_check_messages">Cek Pesan</option>
+                        <option value="account_warming">Account Warming</option>
+                        <option value="daily_metrics">Kumpulkan Metrics</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tipe Jadwal</label>
+                    <select class="form-select" name="schedule_type" id="scheduleType" required onchange="updateScheduleFields()">
+                        <option value="cron">Cron Expression</option>
+                        <option value="interval">Interval (Menit)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" id="cronGroup">
+                <label class="form-label">Cron Expression</label>
+                <input type="text" class="form-input" name="cron_expression" id="cronExpression" 
+                       placeholder="0 0 * * * (Tiap hari jam 00:00)">
+                <div class="form-help">
+                    Format: <code>menit jam hari bulan minggu</code> | Contoh: <code>0 0 * * *</code> = Harian 00:00, <code>0 */6 * * *</code> = 6 jam sekali
+                </div>
+            </div>
+
+            <div class="form-group" id="intervalGroup" style="display: none;">
+                <label class="form-label">Interval (Menit)</label>
+                <input type="number" class="form-input" name="interval_minutes" id="intervalMinutes" 
+                       min="1" max="10080" placeholder="120">
+                <div class="form-help">Jalankan setiap N menit (min 1, max 10080 = 1 minggu)</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Timezone</label>
+                <select class="form-select" name="timezone" required>
+                    <option value="Asia/Jakarta" selected>Asia/Jakarta (WIB)</option>
+                    <option value="UTC">UTC</option>
+                    <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Konfigurasi JSON (Opsional)</label>
+                <textarea class="form-input" name="config_json" id="configJson" rows="6" 
+                          placeholder='{"account_ids": [1,2], "status_filter": "needs_update"}'></textarea>
+                <div class="form-help">Konfigurasi khusus per tipe job (JSON). Kosongkan untuk default.</div>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input type="checkbox" name="enabled" id="jobEnabled" checked>
+                <label for="jobEnabled" class="form-label" style="margin:0;">Aktifkan job ini</label>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button>
+                <button type="submit" class="btn btn-primary" id="submitBtn">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Cron description helper
+    function getCronDescription(expr) {
+        if (!expr) return '-';
+        const parts = expr.split(' ');
+        if (parts.length !== 5) return expr;
+        const [min, hour, day, month, dow] = parts;
+        let desc = '';
+        if (min !== '*' && hour !== '*') {
+            desc = `Setiap hari jam ${hour.padStart(2,'0')}:${min.padStart(2,'0')}`;
+        } else if (hour === '*/6') {
+            desc = 'Setiap 6 jam';
+        } else if (hour === '*/12') {
+            desc = 'Setiap 12 jam';
+        } else if (min === '0' && hour === '0') {
+            desc = 'Harian jam 00:00';
+        } else {
+            desc = expr;
+        }
+        return desc;
+    }
+
+    function formatNextRun(iso) {
+        try {
+            const d = new Date(iso);
+            const now = new Date();
+            const diff = d - now;
+            if (diff <= 0) return 'Sekarang';
+            const mins = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            if (days > 0) return `${days} hari lagi (${d.toLocaleString('id-ID')})`;
+            if (hours > 0) return `${hours} jam lagi (${d.toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit'})})`;
+            if (mins > 0) return `${mins} menit lagi`;
+            return 'Segera';
+        } catch { return iso; }
+    }
+
+    // Register template filters
+    window.getCronDescription = getCronDescription;
+    window.formatNextRun = formatNextRun;
+
+    // Modal handling
+    let editingJobId = null;
+
+    function openCreateModal() {
+        editingJobId = null;
+        document.getElementById('modalTitle').textContent = 'Tambah Cron Job';
+        document.getElementById('jobForm').reset();
+        document.getElementById('jobId').value = '';
+        document.getElementById('jobEnabled').checked = true;
+        updateScheduleFields();
+        document.getElementById('jobModal').classList.add('show');
+    }
+
+    async function openEditModal(jobId) {
+        try {
+            const resp = await fetch(`/api/scheduler/${jobId}`);
+            const job = await resp.json();
+            
+            editingJobId = jobId;
+            document.getElementById('modalTitle').textContent = 'Edit Cron Job';
+            document.getElementById('jobId').value = job.id;
+            document.querySelector('[name="name"]').value = job.name;
+            document.querySelector('[name="type"]').value = job.type;
+            document.querySelector('[name="schedule_type"]').value = job.schedule_type;
+            document.querySelector('[name="cron_expression"]').value = job.cron_expression || '';
+            document.querySelector('[name="interval_minutes"]').value = job.interval_minutes || '';
+            document.querySelector('[name="timezone"]').value = job.timezone || 'Asia/Jakarta';
+            document.querySelector('[name="config_json"]').value = job.config_json || '';
+            document.querySelector('[name="enabled"]').checked = job.enabled;
+            
+            updateScheduleFields();
+            document.getElementById('jobModal').classList.add('show');
+        } catch (e) {
+            alert('Gagal memuat job: ' + e.message);
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('jobModal').classList.remove('show');
+        editingJobId = null;
+    }
+
+    function updateScheduleFields() {
+        const scheduleType = document.querySelector('[name="schedule_type"]').value;
+        document.getElementById('cronGroup').style.display = scheduleType === 'cron' ? 'block' : 'none';
+        document.getElementById('intervalGroup').style.display = scheduleType === 'interval' ? 'block' : 'none';
+        
+        // Update config hint based on job type
+        const jobType = document.querySelector('[name="type"]').value;
+        updateConfigHint(jobType);
+    }
+
+    function updateConfigHint(jobType) {
+        const hints = {
+            'scrape_listings': '{"account_ids": [1,2]}  // null = all running accounts',
+            'scrape_inbox': '{}',
+            'auto_update': '{"status_filter": "needs_update"}  // needs_update, draft, etc.',
+            'auto_check_messages': '{"check_interval_hours": 2}',
+            'account_warming': '{"actions_per_session": 5, "pause_between_actions": 30}',
+            'daily_metrics': '{}',
+        };
+        const hint = hints[jobType] || '{}';
+        document.getElementById('configJson').placeholder = hint;
+    }
+
+    async function submitJob(event) {
+        event.preventDefault();
+        const form = event.target;
+        const formData = new FormData(form);
+        
+        const jobData = {
+            name: formData.get('name'),
+            type: formData.get('type'),
+            schedule_type: formData.get('schedule_type'),
+            cron_expression: formData.get('cron_expression') || null,
+            interval_minutes: formData.get('interval_minutes') ? parseInt(formData.get('interval_minutes')) : null,
+            timezone: formData.get('timezone'),
+            enabled: formData.get('enabled') === 'on',
+            config_json: formData.get('config_json') || null,
+        };
+        
+        // Validation
+        if (jobData.schedule_type === 'cron' && !jobData.cron_expression) {
+            alert('Cron expression wajib diisi untuk tipe cron');
+            return;
+        }
+        if (jobData.schedule_type === 'interval' && !jobData.interval_minutes) {
+            alert('Interval menit wajib diisi untuk tipe interval');
+            return;
+        }
+        
+        const url = editingJobId 
+            ? `/api/scheduler/${editingJobId}` 
+            : '/api/scheduler';
+        const method = editingJobId ? 'PATCH' : 'POST';
+        
+        try {
+            const resp = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(jobData)
+            });
+            
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.detail || 'Gagal menyimpan');
+            }
+            
+            closeModal();
+            await refreshJobs();
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    async function refreshJobs() {
+        try {
+            const resp = await fetch('/api/scheduler/fragment');
+            const html = await resp.text();
+            document.getElementById('jobsList').innerHTML = html;
+        } catch (e) {
+            console.error('Refresh failed:', e);
+        }
+    }
+
+    async function toggleJob(jobId, enabled) {
+        try {
+            const resp = await fetch(`/api/scheduler/${jobId}/enable?enabled=${enabled}`, { method: 'POST' });
+            if (!resp.ok) throw new Error('Gagal update status');
+            await refreshJobs();
+        } catch (e) {
+            alert('Error: ' + e.message);
+            // Revert UI
+            const checkbox = document.querySelector(`[data-job-id="${jobId}"] input[type="checkbox"]`);
+            if (checkbox) checkbox.checked = !enabled;
+        }
+    }
+
+    async function runJobNow(jobId) {
+        try {
+            const resp = await fetch(`/api/scheduler/${jobId}/run`, { method: 'POST' });
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.detail || 'Gagal menjalankan');
+            }
+            alert('Job dijalankan di background');
+            await refreshJobs();
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    async function deleteJob(jobId) {
+        if (!confirm('Hapus cron job ini? Tindakan ini tidak bisa dibatalkan.')) return;
+        try {
+            const resp = await fetch(`/api/scheduler/${jobId}`, { method: 'DELETE' });
+            if (!resp.ok) throw new Error('Gagal menghapus');
+            await refreshJobs();
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    // Initial load
+    document.addEventListener('DOMContentLoaded', () => {
+        let timer = null;
+        function startRefresh() {
+            if (timer) return;
+            timer = setInterval(refreshJobs, 30000);
+        }
+        function stopRefresh() {
+            clearInterval(timer);
+            timer = null;
+        }
+        startRefresh();
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopRefresh();
+            else startRefresh();
+        });
+    });
+</script>
+{% endblock %}

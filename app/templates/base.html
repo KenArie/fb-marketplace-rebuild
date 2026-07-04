@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}FB Marketplace Manager{% endblock %}</title>
+<link rel="stylesheet" href="/static/css/tailwind.css">
+<script src="/static/vendor/htmx.min.js" defer></script>
+{% if active == 'reports' %}
+<script src="/static/vendor/chart.umd.min.js" defer></script>
+{% endif %}
+<link rel="stylesheet" href="/static/css/app.css">
+{% block extra_css %}{% endblock %}
+{% block head %}{% endblock %}
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  {% include 'components/sidebar.html' %}
+  {% include 'components/header.html' %}
+
+  <main id="main-content" class="ml-60 mt-14 min-h-screen p-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include 'components/live_logs.html' %}
+
+  <!-- Unified WebSocket (1 connection, replaces all SSE) -->
+  <script src="/static/js/ws-client.js"></script>
+  <script src="/static/js/app.js" defer></script>
+  <script src="/static/js/account-card.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

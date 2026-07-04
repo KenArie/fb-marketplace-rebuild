@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block title %}Telegram Bot{% endblock %}
+
+{% block extra_css %}
+<style>
+    .telegram-layout {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .settings-section {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 20px;
+    }
+    .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        color: var(--text-primary);
+    }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px; color: var(--text-secondary); }
+    .form-input, .form-select {
+        width: 100%;
+        padding: 10px 12px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 13px;
+        font-family: inherit;
+    }
+    .form-input:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .form-row { display: flex; gap: 16px; }
+    .form-row .form-group { flex: 1; }
+    .form-help { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+    .checkbox-group { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 12px; background: var(--bg-primary); border-radius: 8px; }
+    .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+    .checkbox-label { flex: 1; font-size: 13px; color: var(--text-primary); cursor: pointer; }
+    .btn-primary { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); padding: 12px 24px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+    .btn-danger { background: #ef4444; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .status-active { background: #dcfce7; color: #166534; }
+    .status-inactive { background: #fef2f2; color: #991b1b; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-active .status-dot { background: #16a34a; }
+    .status-inactive .status-dot { background: #ef4444; }
+    .notif-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+    .notif-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px; }
+    .notif-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .notif-title { font-weight: 600; font-size: 13px; }
+    .toggle { position: relative; width: 48px; height: 28px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--border-color); border-radius: 28px; transition: 0.3s; cursor: pointer; }
+    .toggle-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .toggle input:checked + .toggle-slider { background: var(--primary); }
+    .toggle input:checked + .toggle-slider:before { transform: translateX(20px); }
+    .test-btn { margin-top: 8px; padding: 6px 12px; font-size: 11px; }
+    .commands-list { font-family: monospace; font-size: 12px; background: var(--bg-primary); padding: 12px; border-radius: 8px; max-height: 300px; overflow-y: auto; }
+    .cmd-row { padding: 6px 0; border-bottom: 1px solid var(--border-color); display: flex; gap: 12px; }
+    .cmd-name { color: var(--primary); min-width: 100px; }
+    .cmd-desc { color: var(--text-secondary); }
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .status-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px; text-align: center; }
+    .status-value { font-size: 24px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .status-label { font-size: 12px; color: var(--text-muted); }
+    .btn-group { display: flex; gap: 12px; margin-top: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="telegram-layout">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold">Telegram Bot</h1>
+        <p class="text-muted mt-1">Konfigurasi bot Telegram untuk notifikasi & kontrol remote</p>
+    </div>
+
+    <!-- Status Overview -->
+    <div class="status-grid mb-6">
+        <div class="status-card">
+            <div class="status-value" id="botStatus">{{ "🟢 Aktif" if settings.enabled else "🔴 Nonaktif" }}</div>
+            <div class="status-label">Bot Status</div>
+        </div>
+        <div class="status-card">
+            <div class="status-value" id="chatId">{{ settings.chat_id or "Belum di-set" }}</div>
+            <div class="status-label">Chat ID</div>
+        </div>
+        <div class="status-card">
+            <div class="status-value" id="webhookStatus">{{ "✅ Set" if settings.webhook_url else "❌ Belum" }}</div>
+            <div class="status-label">Webhook</div>
+        </div>
+        <div class="status-card">
+            <div class="status-value" id="pollingStatus">{{ "🔄 Polling" if settings.enabled else "⏹ Idle" }}</div>
+            <div class="status-label">Mode</div>
+        </div>
+    </div>
+
+    <!-- Bot Configuration -->
+    <div class="settings-section">
+        <h3 class="section-title">🤖 Konfigurasi Bot</h3>
+        
+        <div class="form-group">
+            <label class="form-label">Bot Token</label>
+            <input type="password" class="form-input" id="botToken" placeholder="123456789:ABC-DEF1234ghIkl-zyx57W2v1u123ew11" value="{{ settings.bot_token if not settings.bot_token else '***' }}">
+            <div class="form-help">Dapatkan dari <a href="https://t.me/BotFather" target="_blank">@BotFather</a>. Kosongkan jika tidak ingin mengubah.</div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Chat ID</label>
+                <input type="number" class="form-input" id="chatId" placeholder="123456789" value="{{ settings.chat_id }}">
+                <div class="form-help">Chat ID tujuan notifikasi. Cek via <code>@userinfobot</code></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Webhook URL</label>
+                <input type="text" class="form-input" id="webhookUrl" placeholder="https://domain.com/api/telegram/webhook" value="{{ settings.webhook_url }}">
+                <div class="form-help">URL publik untuk webhook (HTTPS wajib). Kosongkan untuk polling mode.</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Webhook Secret</label>
+            <input type="password" class="form-input" id="webhookSecret" placeholder="optional-secret-token" value="{{ settings.webhook_secret if not settings.webhook_secret else '***' }}">
+            <div class="form-help">Secret token untuk validasi webhook (opsional tapi direkomendasikan)</div>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <input type="checkbox" id="botEnabled" {% if settings.enabled %}checked{% endif %}>
+            <label class="checkbox-label" for="botEnabled">Aktifkan Bot (Polling mode jika webhook tidak di-set)</label>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-primary" onclick="saveSettings()">💾 Simpan Konfigurasi</button>
+            <button class="btn-secondary" onclick="testConnection()">🔗 Test Koneksi</button>
+            <button class="btn-secondary" onclick="setWebhook()">🔗 Set Webhook</button>
+            <button class="btn-danger" onclick="deleteWebhook()">🗑 Hapus Webhook</button>
+        </div>
+    </div>
+
+    <!-- Notification Preferences -->
+    <div class="settings-section">
+        <h3 class="section-title">🔔 Preferensi Notifikasi</h3>
+        <div class="form-help mb-4">Pilih jenis notifikasi yang ingin dikirim ke Telegram</div>
+        
+        <div class="notif-grid">
+            {% for key, label in [
+                ("scrape_complete", "📦 Scrape Selesai"),
+                ("new_lead", "💬 Lead Baru (Marketplace)"),
+                ("price_alert", "💰 Price Alert"),
+                ("cron_error", "❌ Cron Error"),
+                ("cookie_expiry", "🍪 Cookie Expired"),
+                ("photo_upload", "📸 Foto Upload")
+            ] %}
+            <div class="notif-card">
+                <div class="notif-header">
+                    <span class="notif-title">{{ label }}</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="notif_{{ key }}" data-type="{{ key }}" {% if settings.notifications.get(key, false) %}checked{% endif %} onchange="toggleNotification('{{ key }}', this.checked)">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <button class="btn-secondary test-btn" onclick="testNotification('{{ key }}')">🔔 Test</button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Commands Reference -->
+    <div class="settings-section">
+        <h3 class="section-title">⌨️ Daftar Perintah Bot</h3>
+        <div class="commands-list">
+            <div class="cmd-row"><span class="cmd-name">/start</span><span class="cmd-desc">Mulai bot & welcome message</span></div>
+            <div class="cmd-row"><span class="cmd-name">/help</span><span class="cmd-desc">Bantuan & daftar perintah</span></div>
+            <div class="cmd-row"><span class="cmd-name">/status</span><span class="cmd-desc">Status sistem & bot</span></div>
+            <div class="cmd-row"><span class="cmd-name">/scrape [akun_id]</span><span class="cmd-desc">Mulai scrape manual (opsional akun)</span></div>
+            <div class="cmd-row"><span class="cmd-name">/leads [limit]</span><span class="cmd-desc">Lihat leads terbaru (default 10)</span></div>
+            <div class="cmd-row"><span class="cmd-name">/photos [limit]</span><span class="cmd-desc">Lihat foto terbaru (default 10)</span></div>
+        </div>
+    </div>
+
+    <!-- Send Test Message -->
+    <div class="settings-section">
+        <h3 class="section-title">📤 Kirim Pesan Test</h3>
+        <div class="form-group">
+            <label class="form-label">Teks Pesan</label>
+            <textarea class="form-textarea" id="testMessage" rows="3" placeholder="Tulis pesan test di sini...">Test message from FB Marketplace Bot</textarea>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Chat ID Tujuan (opsional, kosong = default)</label>
+            <input type="number" class="form-input" id="testChatId" placeholder="Kosongkan untuk pakai Chat ID default">
+        </div>
+        <button class="btn-primary" onclick="sendTestMessage()">📤 Kirim Test</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Save settings
+    async function saveSettings() {
+        const data = {
+            bot_token: document.getElementById('botToken').value,
+            chat_id: parseInt(document.getElementById('chatId').value) || 0,
+            webhook_url: document.getElementById('webhookUrl').value,
+            webhook_secret: document.getElementById('webhookSecret').value,
+            enabled: document.getElementById('botEnabled').checked,
+            notifications: {},
+            per_account_notifications: telegram_service.settings.per_account_notifications || {}
+        };
+        
+        // Collect notifications
+        ['scrape_complete', 'new_lead', 'price_alert', 'cron_error', 'cookie_expiry', 'photo_upload'].forEach(key => {
+            const el = document.getElementById('notif_' + key);
+            if (el) data.notifications[key] = el.checked;
+        });
+
+        try {
+            const resp = await fetch('/api/telegram/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await resp.json();
+            if (result.success) {
+                showToast('Settings saved');
+                // Reload settings
+                loadSettings();
+            } else {
+                showToast('Error: ' + result.detail, 'error');
+            }
+        } catch (e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+
+    // Load settings
+    async function loadSettings() {
+        try {
+            const resp = await fetch('/api/telegram/settings');
+            const data = await resp.json();
+            telegram_service.settings = data;
+            updateUI(data);
+        } catch (e) {
+            console.error('Load settings failed:', e);
+        }
+    }
+
+    function updateUI(data) {
+        document.getElementById('botStatus').textContent = data.enabled ? '🟢 Aktif' : '🔴 Nonaktif';
+        document.getElementById('botStatus').className = 'status-value ' + (data.enabled ? 'status-active' : 'status-inactive');
+        document.getElementById('chatId').textContent = data.chat_id || 'Belum di-set';
+        document.getElementById('webhookStatus').textContent = data.webhook_url ? '✅ Set' : '❌ Belum';
+        document.getElementById('pollingStatus').textContent = data.enabled ? '🔄 Polling' : '⏹ Idle';
+        
+        document.getElementById('chatId').value = data.chat_id || '';
+        document.getElementById('webhookUrl').value = data.webhook_url || '';
+        document.getElementById('webhookSecret').value = data.webhook_secret ? '***' : '';
+        document.getElementById('botEnabled').checked = data.enabled;
+        
+        ['scrape_complete', 'new_lead', 'price_alert', 'cron_error', 'cookie_expiry', 'photo_upload'].forEach(key => {
+            const el = document.getElementById('notif_' + key);
+            if (el) el.checked = data.notifications?.[key] ?? false;
+        });
+    }
+
+    // Toggle notification
+    async function toggleNotification(key, enabled) {
+        try {
+            const resp = await fetch('/api/telegram/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ notifications: { [key]: enabled } })
+            });
+            const result = await resp.json();
+            if (!result.success) {
+                showToast('Error: ' + result.detail, 'error');
+                document.getElementById('notif_' + key).checked = !enabled;
+            }
+        } catch (e) {
+            showToast('Error: ' + e.message, 'error');
+            document.getElementById('notif_' + key).checked = !enabled;
+        }
+    }
+
+    // Test notification
+    async function testNotification(type) {
+        try {
+            const resp = await fetch('/api/telegram/notify/' + type.replace('_', '-'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ account_id: 1 })
+            });
+            const result = await resp.json();
+            showToast(result.message || 'Test sent');
+        } catch (e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+
+    // Test connection
+    async function testConnection() {
+        try {
+            const resp = await fetch('/api/telegram/send-test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: '🤖 Test koneksi dari FB Marketplace Dashboard' })
+            });
+            const result = await resp.json();
+            if (result.ok) {
+                showToast('Test message sent!');
+            } else {
+                showToast('Error: ' + result.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+
+    // Set webhook
+    async function setWebhook() {
+        const url = document.getElementById('webhookUrl').value.trim();
+        if (!url) {
+            showToast('Webhook URL required', 'error');
+            return;
+        }
+        try {
+            const resp = await fetch('/api/telegram/set-webhook', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            });
+            const result = await resp.json();
+            if (result.ok) {
+                showToast('Webhook set!');
+                loadSettings();
+            } else {
+                showToast('Error: ' + result.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+
+    // Delete webhook
+    async function deleteWebhook() {
+        try {
+            const resp = await fetch('/api/telegram/set-webhook', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: '' })
+            });
+            const result = await resp.json();
+            if (result.ok) {
+                showToast('Webhook deleted');
+                loadSettings();
+            } else {
+                showToast('Error: ' + result.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+
+    // Send test message
+    async function sendTestMessage() {
+        const text = document.getElementById('testMessage').value;
+        const chatId = document.getElementById('testChatId').value;
+        try {
+            const resp = await fetch('/api/telegram/send-test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, chat_id: chatId ? parseInt(chatId) : null })
+            });
+            const result = await resp.json();
+            if (result.ok) {
+                showToast('Test message sent!');
+            } else {
+                showToast('Error: ' + result.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+
+    // Toast
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            position:fixed; bottom:20px; right:20px; z-index:9999;
+            padding:12px 20px; border-radius:8px; color:white;
+            background:${type === 'error' ? '#ef4444' : '#16a34a'};
+            box-shadow:0 4px 12px rgba(0,0,0,0.2);
+            animation:slideIn 0.3s ease;
+        `;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => { toast.style.animation = 'slideOut 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    // Initialize
+    const telegram_service = { settings: {} };
+    document.addEventListener('DOMContentLoaded', loadSettings);
+
+    // Add slide animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn { from { opacity:0; transform:translateX(100px); } to { opacity:1; transform:translateX(0); } }
+        @keyframes slideOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(100px); } }
+    `;
+    document.head.appendChild(style);
+</script>
+{% endblock %}

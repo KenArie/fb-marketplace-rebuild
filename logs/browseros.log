@@ -1,0 +1,4 @@
+INFO:__main__:Mencoba terhubung ke MCP BrowserOS di http://127.0.0.1:9000/mcp
+INFO:httpx:HTTP Request: POST http://127.0.0.1:9000/mcp "HTTP/1.1 503 Service Unavailable"
+WARNING:__main__:MCP Server merespons dengan status code 503
+WARNING:__main__:Service Unavailable

@@ -1,0 +1,574 @@
+{% extends "base.html" %}
+
+{% block title %}AI Tools{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ai-layout {
+        display: flex;
+        gap: 24px;
+        height: calc(100vh - 140px);
+        min-height: 600px;
+    }
+    .ai-sidebar {
+        width: 320px;
+        flex-shrink: 0;
+        border-right: 1px solid var(--border-color);
+        background: var(--bg-secondary);
+        display: flex;
+        flex-direction: column;
+    }
+    .ai-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .skill-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px;
+    }
+    .skill-item {
+        padding: 12px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s;
+        border: 1px solid transparent;
+        margin-bottom: 4px;
+    }
+    .skill-item:hover {
+        background: var(--bg-hover);
+    }
+    .skill-item.active {
+        background: var(--primary-light);
+        border-color: var(--primary);
+    }
+    .skill-name {
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+    }
+    .skill-desc {
+        font-size: 11px;
+        color: var(--text-muted);
+        line-height: 1.4;
+    }
+    .skill-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 8px;
+    }
+    .skill-tag {
+        font-size: 10px;
+        padding: 2px 6px;
+        background: var(--bg-tertiary);
+        border-radius: 4px;
+        color: var(--text-secondary);
+    }
+
+    .ai-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-primary);
+    }
+    .panel-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border-color);
+        background: var(--bg-secondary);
+    }
+    .panel-title {
+        font-size: 16px;
+        font-weight: 600;
+    }
+    .panel-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+    }
+    .empty-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        text-align: center;
+        padding: 40px;
+    }
+    .empty-panel svg {
+        width: 64px;
+        height: 64px;
+        margin-bottom: 16px;
+        opacity: 0.5;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-secondary); }
+    .form-input, .form-textarea, .form-select {
+        width: 100%;
+        padding: 10px 12px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 13px;
+        font-family: inherit;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .form-textarea { min-height: 100px; resize: vertical; }
+    .form-row { display: flex; gap: 16px; }
+    .form-row .form-group { flex: 1; }
+    .form-help { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .checkbox-group { display: flex; align-items: center; gap: 8px; }
+    .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .btn-primary { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); padding: 10px 20px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+    .btn-danger { background: #ef4444; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+    .result-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 16px;
+        margin-top: 16px;
+    }
+    .result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-weight: 600;
+        font-size: 13px;
+    }
+    .result-content {
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 13px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    .result-meta {
+        display: flex;
+        gap: 16px;
+        margin-top: 12px;
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+    .meta-item { display: flex; align-items: center; gap: 4px; }
+    .meta-item svg { width: 14px; height: 14px; }
+
+    .settings-section {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+    .settings-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; color: var(--text-primary); }
+    .setting-row { display: flex; gap: 16px; flex-wrap: wrap; }
+
+    .skill-panel { display: none; }
+    .skill-panel.active { display: flex; flex-direction: column; }
+
+    .result-item {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+    .result-item-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; font-weight: 500; }
+    .result-item-content { font-size: 13px; line-height: 1.5; }
+    .result-item-meta { font-size: 10px; color: var(--text-muted); margin-top: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ai-layout">
+    <!-- Sidebar - Skills List -->
+    <div class="ai-sidebar">
+        <div class="p-4 border-bottom" style="border-color: var(--border-color);">
+            <h3 class="font-semibold text-lg">AI Micro-Skills</h3>
+            <p class="text-sm text-muted mt-1">Pilih skill untuk mulai</p>
+        </div>
+        <div class="skill-list" id="skillList">
+            {% for skill in skills %}
+            <div class="skill-item {% if loop.first %}active{% endif %}" 
+                 data-skill="{{ skill.id }}" 
+                 onclick="selectSkill('{{ skill.id }}')">
+                <div class="skill-name">{{ skill.name }}</div>
+                <div class="skill-desc">{{ skill.description }}</div>
+                <div class="skill-tags">
+                    {% for param in skill.params %}
+                    <span class="skill-tag">{{ param }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Settings -->
+        <div class="p-4 border-top" style="border-color: var(--border-color);">
+            <button class="btn btn-secondary w-100" onclick="openSettingsModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 21.47a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1-1.51V3a2 2 0 0 1-2-2 2 2 0 0 1-2-2v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1-1.51V3a2 2 0 0 1-2-2 2 2 0 0 1-2-2v-.09a1.65 1.65 0 0 1 1-1.51 1.65 1.65 0 0 1 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 1-.33 1.82"></path>
+                </svg>
+                Pengaturan AI
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Panel -->
+    <div class="ai-main">
+        <!-- Skill Panels -->
+        {% for skill in skills %}
+        <div class="skill-panel {% if loop.first %}active{% endif %}" id="panel-{{ skill.id }}" style="height: 100%;">
+            <div class="panel-header">
+                <span class="panel-title">{{ skill.name }}</span>
+                <button class="btn btn-secondary btn-sm" onclick="clearResult('{{ skill.id }}')">Bersihkan</button>
+            </div>
+            <div class="panel-content" id="content-{{ skill.id }}">
+                {% if skill.id == "generate_title" %}
+                {% include "partials/ai_skill_title.html" %}
+                {% elif skill.id == "generate_description" %}
+                {% include "partials/ai_skill_description.html" %}
+                {% elif skill.id == "suggest_price" %}
+                {% include "partials/ai_skill_price.html" %}
+                {% elif skill.id == "suggest_category" %}
+                {% include "partials/ai_skill_category.html" %}
+                {% elif skill.id == "generate_tags" %}
+                {% include "partials/ai_skill_tags.html" %}
+                {% elif skill.id == "suggest_price" %}
+                {% include "partials/ai_skill_price.html" %}
+                {% elif skill.id == "optimize_listing" %}
+                {% include "partials/ai_skill_optimize.html" %}
+                {% else %}
+                <div class="empty-panel">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
+                    </svg>
+                    <p class="text-lg">Pilih parameter dan klik Generate</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Settings Panel -->
+        <div class="skill-panel" id="panel-settings">
+            <div class="panel-header">
+                <span class="panel-title">Pengaturan AI</span>
+            </div>
+            <div class="panel-content">
+                {% include "partials/ai_settings.html" %}
+            </div>
+        </div>
+
+        <!-- Stats Panel -->
+        <div class="skill-panel" id="panel-stats">
+            <div class="panel-header">
+                <span class="panel-title">Statistik Penggunaan</span>
+            </div>
+            <div class="panel-content" id="statsContent">
+                <div class="empty-panel">Memuat statistik...</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentSkill = 'generate_title';
+    let aiStats = {};
+
+    // Skill selection
+    function selectSkill(skillId) {
+        // Update sidebar
+        document.querySelectorAll('.skill-item').forEach(item => {
+            item.classList.toggle('active', item.dataset.skill === skillId);
+        });
+        
+        // Show/hide panels
+        document.querySelectorAll('.skill-panel').forEach(panel => {
+            panel.classList.toggle('active', panel.id === 'panel-' + skillId);
+        });
+        
+        currentSkill = skillId;
+    }
+
+    // Settings Modal
+    function openSettingsModal() {
+        document.getElementById('settingsModal').classList.add('show');
+        loadSettings();
+    }
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.remove('show');
+    }
+
+    async function loadSettings() {
+        try {
+            const resp = await fetch('/api/ai/settings');
+            const data = await resp.json();
+            document.getElementById('aiProvider').value = data.provider || 'openrouter';
+            document.getElementById('aiModel').value = data.model || '';
+            document.getElementById('aiApiKey').value = data.api_key === '***' ? '' : data.api_key;
+            document.getElementById('aiBaseUrl').value = data.base_url || 'https://openrouter.ai/api/v1';
+            document.getElementById('aiTemperature').value = data.temperature || 0.7;
+            document.getElementById('aiMaxTokens').value = data.max_tokens || 2048;
+            document.getElementById('aiTimeout').value = data.timeout || 60;
+        } catch (e) {
+            console.error('Load settings failed:', e);
+        }
+    }
+
+    async function saveSettings(e) {
+        e.preventDefault();
+        const formData = {
+            provider: document.getElementById('aiProvider').value,
+            model: document.getElementById('aiModel').value,
+            api_key: document.getElementById('aiApiKey').value,
+            base_url: document.getElementById('aiBaseUrl').value,
+            temperature: parseFloat(document.getElementById('aiTemperature').value),
+            max_tokens: parseInt(document.getElementById('aiMaxTokens').value),
+            timeout: parseInt(document.getElementById('aiTimeout').value),
+        };
+
+        try {
+            const resp = await fetch('/api/ai/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            const data = await resp.json();
+            if (data.success) {
+                alert('Settings saved');
+                closeSettingsModal();
+            } else {
+                alert('Error: ' + data.detail);
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.remove('show');
+    }
+
+    async function testConnection() {
+        const btn = document.getElementById('testBtn');
+        btn.disabled = true;
+        btn.textContent = 'Testing...';
+        
+        try {
+            const resp = await fetch('/api/ai/test-connection', { method: 'POST' });
+            const data = await resp.json();
+            alert(data.success ? 'Connection OK: ' + data.response : 'Failed: ' + data.response);
+        } catch (e) {
+            alert('Error: ' + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Test Connection';
+        }
+    }
+
+    // Generic skill executor
+    async function executeSkill(skillId, formId) {
+        const form = document.getElementById(formId);
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        
+        // Convert arrays
+        if (data.keywords) {
+            try { data.keywords = JSON.parse(data.keywords); } catch { data.keywords = data.keywords.split(',').map(s => s.trim()).filter(Boolean); }
+        }
+        if (data.features) { try { data.features = JSON.parse(data.features); } catch { data.features = data.features.split(',').map(s => s.trim()).filter(Boolean); } }
+        if (data.includes) { try { data.includes = JSON.parse(data.includes); } catch { data.includes = data.includes.split(',').map(s => s.trim()).filter(Boolean); } }
+        if (data.specs) { 
+            try { data.specs = JSON.parse(data.specs); } catch { 
+                try { data.specs = JSON.parse('{' + data.specs + '}'); } catch { data.specs = {}; }
+            } 
+        }
+
+        const btn = document.getElementById('btn-' + skillId);
+        if (btn) { btn.disabled = true; btn.textContent = 'Generating...'; }
+        
+        const resultDiv = document.getElementById('result-' + skillId);
+        resultDiv.innerHTML = '<div class="result-card"><div class="result-content">Generating...</div></div>';
+        resultDiv.style.display = 'block';
+
+        try {
+            const skillEndpoints = {
+                'generate_title': '/api/ai/skills/generate-title',
+                'generate_description': '/api/ai/skills/generate-description',
+                'suggest_price': '/api/ai/skills/suggest-price',
+                'suggest_category': '/api/ai/skills/suggest-category',
+                'generate_tags': '/api/ai/skills/generate-tags',
+                'optimize_listing': '/api/ai/skills/optimize-listing',
+            };
+
+            const resp = await fetch(skillEndpoints[skillId], {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await resp.json();
+            
+            if (!resp.ok) {
+                throw new Error(result.detail || 'Generation failed');
+            }
+
+            // Render result
+            renderResult(skillId, result);
+            
+        } catch (e) {
+            resultDiv.innerHTML = `<div class="result-card" style="border-color:#ef4444"><div class="result-header"><span>Error</span></div><div class="result-content" style="color:#ef4444">${e.message}</div></div>`;
+        }
+    }
+
+    function renderResult(skillId, result) {
+        const resultDiv = document.getElementById('result-' + skillId);
+        let html = '<div class="result-card">';
+        
+        if (skillId === 'generate_title' && result.titles) {
+            html += '<div class="result-header"><span>Generated Titles</span></div>';
+            html += '<div class="result-content">';
+            result.titles.forEach((t, i) => {
+                html += `<div style="margin-bottom:8px;padding:8px;background:var(--bg-tertiary);border-radius:6px;cursor:pointer" onclick="copyToClipboard('${t.replace(/'/g, "\\'")}')"><strong>${i+1}.</strong> ${t} <span style="float:right;color:var(--text-muted);font-size:11px">Click to copy</span></div>`;
+            });
+            html += '</div>';
+        } else if (skillId === 'generate_description' && result.description) {
+            html += '<div class="result-header"><span>Generated Description</span></div>';
+            html += '<div class="result-content">' + result.description.replace(/\n/g, '<br>') + '</div>';
+        } else if (skillId === 'suggest_price' && result.harga_rekomendasi) {
+            html += '<div class="result-header"><span>Price Suggestion</span></div>';
+            html += '<div class="result-content">';
+            html += `<div><strong>Rekomendasi:</strong> Rp${result.harga_rekomendasi.toLocaleString('id-ID')}</div>`;
+            html += `<div><strong>Range:</strong> Rp${result.harga_min.toLocaleString('id-ID')} - Rp${result.harga_max.toLocaleString('id-ID')}</div>`;
+            html += `<div style="margin-top:8px">${result.alasan}</div>`;
+            html += '</div>';
+        } else if (skillId === 'suggest_category' && result.kategori_utama) {
+            html += '<div class="result-header"><span>Category Suggestion</span></div>';
+            html += '<div class="result-content">';
+            html += `<div><strong>Kategori:</strong> ${result.kategori_utama}</div>`;
+            html += `<div><strong>Sub:</strong> ${result.sub_kategori}</div>`;
+            html += `<div><strong>Confidence:</strong> ${(result.confidence * 100).toFixed(0)}%</div>`;
+            if (result.alternatif) {
+                html += `<div><strong>Alternatif:</strong> ${result.alternatif.join(', ')}</div>`;
+            }
+            html += '</div>';
+        } else if (skillId === 'generate_tags' && result.tags) {
+            html += '<div class="result-header"><span>Generated Tags</span></div>';
+            html += '<div class="result-content">';
+            result.tags.forEach(tag => {
+                html += `<span style="display:inline-block;background:var(--primary-light);color:var(--primary);padding:4px 8px;border-radius:4px;margin:2px;font-size:12px">${tag}</span>`;
+            });
+            html += '</div>';
+        } else if (skillId === 'optimize_listing') {
+            html += '<div class="result-header"><span>Optimization Report</span></div>';
+            html += '<div class="result-content">';
+            for (const [key, val] of Object.entries(result)) {
+                if (typeof val === 'object') {
+                    html += `<div style="margin-bottom:8px"><strong>${key}:</strong> Score ${val.score}/100 - ${val.saran}</div>`;
+                } else {
+                    html += `<div style="margin-bottom:8px"><strong>${key}:</strong> ${val}</div>`;
+                }
+            }
+            html += '</div>';
+        } else {
+            // Generic fallback
+            html += '<div class="result-header"><span>Result</span></div>';
+            html += '<div class="result-content">' + JSON.stringify(result, null, 2) + '</div>';
+        }
+        
+        html += `<div class="result-meta">
+            <span class="meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Just now</span>
+            <button class="btn btn-secondary btn-sm" onclick="copyResult('${skillId}')">Copy</button>
+        </div>`;
+        html += '</div>';
+        
+        resultDiv.innerHTML = html;
+    }
+
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            const toast = document.createElement('div');
+            toast.style.cssText = 'position:fixed;bottom:20px;right:20px;background:var(--primary);color:white;padding:12px 20px;border-radius:8px;z-index:9999';
+            toast.textContent = 'Copied: ' + text.substring(0, 50);
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        });
+    }
+
+    function copyResult(skillId) {
+        const content = document.getElementById('result-' + skillId).querySelector('.result-content')?.innerText || '';
+        navigator.clipboard.writeText(content);
+    }
+
+    function clearResult(skillId) {
+        const resultDiv = document.getElementById('result-' + skillId);
+        resultDiv.innerHTML = '';
+        resultDiv.style.display = 'none';
+    }
+
+    // Load stats
+    async function loadStats() {
+        try {
+            const resp = await fetch('/api/ai/stats');
+            const data = await resp.json();
+            const container = document.getElementById('statsContent');
+            if (data.length === 0) {
+                container.innerHTML = '<div class="empty-panel"><p>Belum ada data penggunaan</p></div>';
+                return;
+            }
+            let html = '<table style="width:100%;font-size:12px;"><thead><tr><th>Skill</th><th>Calls</th><th>Tokens</th><th>Cost (USD)</th></tr></thead><tbody>';
+            let totalTokens = 0, totalCost = 0, totalCalls = 0;
+            data.forEach(row => {
+                totalTokens += row.total_tokens || 0;
+                totalCost += row.total_cost || 0;
+                totalCalls += row.count || 0;
+                html += `<tr><td>${row.skill}</td><td>${row.count}</td><td>${(row.total_tokens||0).toLocaleString()}</td><td>$${(row.total_cost||0).toFixed(4)}</td></tr>`;
+            });
+            html += `</tbody></table><div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-color)"><strong>Total: ${totalCalls} calls, ${totalTokens.toLocaleString()} tokens, $${totalCost.toFixed(4)}</strong></div>`;
+            document.getElementById('statsContent').innerHTML = html;
+        } catch (e) {
+            console.error('Load stats failed:', e);
+        }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStats();
+        // Auto-select first skill
+        const firstSkill = document.querySelector('.skill-item');
+        if (firstSkill) firstSkill.click();
+    });
+
+    // Close modal on outside click
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.classList.remove('show');
+        });
+    });
+</script>
+{% endblock %}
